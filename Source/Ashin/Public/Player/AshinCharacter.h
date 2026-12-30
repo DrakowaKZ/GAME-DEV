@@ -49,6 +49,7 @@ private:
 	void OnJumpPressed();
 	void OnJumpReleased();
 	void OnInteract();
+	void OnRoll();
 	FVector GetFeetLocation() const;
 	void PlaceCamera(const FVector& Center);
 	void PlaceBody(float WorldYaw);

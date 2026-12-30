@@ -1,6 +1,8 @@
 #include "Player/AshinMovementComponent.h"
 
-#include "GameFramework/Actor.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/Character.h"
+#include "Player/AshinLedge.h"
 
 UAshinMovementComponent::UAshinMovementComponent()
 {
@@ -30,9 +32,23 @@ void UAshinMovementComponent::BeginPlay()
 
 void UAshinMovementComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
-	if (KnockbackSpeed != 0.f && KnockbackTime <= 0.f)
+	RollCooldown = FMath::Max(RollCooldown - DeltaTime, 0.f);
+	RegrabCooldown = FMath::Max(RegrabCooldown - DeltaTime, 0.f);
+
+	if (bOnLedge || TryGrabLedge())
 	{
-		EndKnockback();
+		TickLedge(DeltaTime);
+		MoveInput = 0.f;
+		bJumpPressed = false;
+		Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+		return;
+	}
+	bJumpPressed = false;
+
+	const bool bRolledOffLedge = Push == EAshinPush::Roll && !IsMovingOnGround();
+	if (Push != EAshinPush::None && (PushElapsed >= PushDuration || bRolledOffLedge))
+	{
+		EndPush();
 	}
 
 	const bool bGrounded = IsMovingOnGround();
@@ -52,9 +68,10 @@ void UAshinMovementComponent::TickComponent(float DeltaTime, ELevelTick TickType
 		AddInputVector(FVector::XAxisVector * Axis);
 	}
 	MaxWalkSpeed = RunRamp.Tick(DeltaTime, Direction, bGrounded, Settings);
-	TickKnockback(DeltaTime);
+	TickPush(DeltaTime);
 
-	const FAshinJumpCommand Jump = JumpLogic.Tick(DeltaTime, bGrounded, Settings, bAssistActive ? GetData().Assist : GetData().Standard);
+	// A jump pressed near the end of a roll waits for it.
+	const FAshinJumpCommand Jump = Push == EAshinPush::Roll ? FAshinJumpCommand() : JumpLogic.Tick(DeltaTime, bGrounded, Settings, bAssistActive ? GetData().Assist : GetData().Standard);
 	if (Jump.bStartJump)
 	{
 		Velocity.Z = Settings.GetJumpSpeed();
@@ -82,7 +99,10 @@ void UAshinMovementComponent::SetMoveInput(float Axis)
 
 void UAshinMovementComponent::PressJump()
 {
-	if (!IsMovementLocked())
+	bJumpPressed = true;
+	const float Buffer = (bAssistActive ? GetData().Assist : GetData().Standard).BufferTime;
+	const bool bRollEnds = Push == EAshinPush::Roll && Locks.IsEmpty() && PushDuration - PushElapsed <= Buffer;
+	if (!IsMovementLocked() || bRollEnds)
 	{
 		JumpLogic.Press();
 	}
@@ -111,32 +131,158 @@ void UAshinMovementComponent::ApplyKnockback(int32 Direction, float Distance, fl
 	{
 		return;
 	}
-	JumpLogic.Reset();
-	RunRamp.Reset();
-	KnockbackSpeed = (Direction < 0 ? -1.f : 1.f) * Distance / Seconds;
-	KnockbackTime = Seconds;
+	LeaveLedge();
+	StartPush(EAshinPush::Knockback, Direction, Distance, Seconds);
 	bCanWalkOffLedges = false;
 }
 
-void UAshinMovementComponent::TickKnockback(float DeltaTime)
+bool UAshinMovementComponent::TryRoll()
 {
-	if (KnockbackTime <= 0.f)
+	if (IsMovementLocked() || !IsMovingOnGround() || RollCooldown > 0.f)
+	{
+		return false;
+	}
+	if (!FMath::IsNearlyZero(MoveInput))
+	{
+		SetFacing(MoveInput > 0.f ? 1 : -1);
+	}
+	const FAshinMovementSettings& Settings = GetSettings();
+	StartPush(EAshinPush::Roll, Facing, Settings.RollDistance, Settings.RollTime);
+	RollCooldown = Settings.RollInterval;
+	OnRollStarted.Broadcast();
+	return true;
+}
+
+void UAshinMovementComponent::StartPush(EAshinPush Kind, int32 Direction, float Distance, float Seconds)
+{
+	EndPush();
+	JumpLogic.Reset();
+	RunRamp.Reset();
+	Push = Kind;
+	PushSpeed = (Direction < 0 ? -1.f : 1.f) * Distance / Seconds;
+	PushDuration = Seconds;
+	PushElapsed = 0.f;
+}
+
+void UAshinMovementComponent::TickPush(float DeltaTime)
+{
+	if (Push == EAshinPush::None)
 	{
 		return;
 	}
 	// Full input at the speed limit keeps the speed steady; without input the hero would brake.
-	Velocity.X = KnockbackSpeed;
-	MaxWalkSpeed = FMath::Abs(KnockbackSpeed);
-	AddInputVector(FVector::XAxisVector * FMath::Sign(KnockbackSpeed));
-	KnockbackTime -= DeltaTime;
+	Velocity.X = PushSpeed;
+	MaxWalkSpeed = FMath::Abs(PushSpeed);
+	AddInputVector(FVector::XAxisVector * FMath::Sign(PushSpeed));
+	PushElapsed += DeltaTime;
 }
 
-void UAshinMovementComponent::EndKnockback()
+void UAshinMovementComponent::EndPush()
 {
-	KnockbackTime = 0.f;
-	KnockbackSpeed = 0.f;
+	if (Push == EAshinPush::None)
+	{
+		return;
+	}
+	// A roll flows into a walk, a hit stops the hero.
+	Velocity.X = Push == EAshinPush::Roll ? FMath::Sign(PushSpeed) * GetSettings().WalkSpeed : 0.f;
+	Push = EAshinPush::None;
 	bCanWalkOffLedges = true;
-	Velocity.X = 0.f;
+}
+
+bool UAshinMovementComponent::TryGrabLedge()
+{
+	if (!IsFalling() || IsMovementLocked() || RegrabCooldown > 0.f)
+	{
+		return false;
+	}
+	const FAshinMovementSettings& Settings = GetSettings();
+	const FVector Feet = GetCapsuleFeet();
+	TArray<AActor*> Touched;
+	GetOwner()->GetOverlappingActors(Touched, AAshinLedge::StaticClass());
+	for (const AActor* Actor : Touched)
+	{
+		FAshinLedgeEdge Edge;
+		Edge.Corner = FVector(Actor->GetActorLocation().X, Feet.Y, Actor->GetActorLocation().Z);
+		Edge.Direction = CastChecked<AAshinLedge>(Actor)->GetDirection();
+		if (FAshinLedgeLogic::CanGrab(Edge, Feet, GetCapsuleRadius(), Facing, Velocity.Z, Settings))
+		{
+			Ledge = Edge;
+			GrabFeet = Feet;
+			LedgeTime = 0.f;
+			bOnLedge = true;
+			bClimbing = false;
+			JumpLogic.Reset();
+			RunRamp.Reset();
+			StopMovementImmediately();
+			// A custom mode without physics: TickLedge places the hero.
+			SetMovementMode(MOVE_Custom);
+			return true;
+		}
+	}
+	return false;
+}
+
+void UAshinMovementComponent::TickLedge(float DeltaTime)
+{
+	const FAshinMovementSettings& Settings = GetSettings();
+	const float Radius = GetCapsuleRadius();
+	LedgeTime += DeltaTime;
+
+	if (bClimbing)
+	{
+		const float Alpha = FMath::Min(LedgeTime / Settings.LedgeClimbTime, 1.f);
+		SetFeetLocation(FAshinLedgeLogic::GetClimbFeet(Ledge, Radius, Alpha, Settings));
+		if (Alpha >= 1.f)
+		{
+			LeaveLedge();
+		}
+		return;
+	}
+
+	const float Settled = FMath::Min(LedgeTime / Settings.LedgeSettleTime, 1.f);
+	SetFeetLocation(FMath::Lerp(GrabFeet, FAshinLedgeLogic::GetHangFeet(Ledge, Radius, Settings), Settled));
+
+	if (!Locks.IsEmpty())
+	{
+		return;
+	}
+	const float Towards = MoveInput * Ledge.Direction;
+	if (Towards < 0.f)
+	{
+		LeaveLedge();
+		RegrabCooldown = Settings.LedgeRegrabDelay;
+	}
+	else if (Settled >= 1.f && (bJumpPressed || Towards > 0.f))
+	{
+		bClimbing = true;
+		LedgeTime = 0.f;
+	}
+}
+
+void UAshinMovementComponent::LeaveLedge()
+{
+	if (bOnLedge)
+	{
+		bOnLedge = false;
+		bClimbing = false;
+		SetMovementMode(MOVE_Falling);
+	}
+}
+
+void UAshinMovementComponent::SetFeetLocation(const FVector& Feet)
+{
+	const float HalfHeight = CharacterOwner->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	GetOwner()->SetActorLocation(Feet + FVector::ZAxisVector * HalfHeight);
+}
+
+FVector UAshinMovementComponent::GetCapsuleFeet() const
+{
+	return GetActorLocation() - FVector::ZAxisVector * CharacterOwner->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+}
+
+float UAshinMovementComponent::GetCapsuleRadius() const
+{
+	return CharacterOwner->GetCapsuleComponent()->GetScaledCapsuleRadius();
 }
 
 void UAshinMovementComponent::SetFacing(int32 NewFacing)
@@ -147,7 +293,8 @@ void UAshinMovementComponent::SetFacing(int32 NewFacing)
 
 void UAshinMovementComponent::ResetMotion()
 {
-	EndKnockback();
+	LeaveLedge();
+	EndPush();
 	StopMovementImmediately();
 	ConsumeInputVector();
 	JumpLogic.Reset();

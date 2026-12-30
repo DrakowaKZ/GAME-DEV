@@ -4,6 +4,8 @@
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Core/Progress/AshinProgressSubsystem.h"
+#include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/SkeletalMesh.h"
 #include "EnhancedInputComponent.h"
@@ -114,6 +116,7 @@ void AAshinCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 	Bindings->BindAction(Actions->Jump.Get(), ETriggerEvent::Started, this, &AAshinCharacter::OnJumpPressed);
 	Bindings->BindAction(Actions->Jump.Get(), ETriggerEvent::Completed, this, &AAshinCharacter::OnJumpReleased);
 	Bindings->BindAction(Actions->Interact.Get(), ETriggerEvent::Started, this, &AAshinCharacter::OnInteract);
+	Bindings->BindAction(Actions->Roll.Get(), ETriggerEvent::Started, this, &AAshinCharacter::OnRoll);
 	Input->SetGameplayInputEnabled(true);
 }
 
@@ -130,6 +133,17 @@ void AAshinCharacter::OnJumpPressed()
 void AAshinCharacter::OnJumpReleased()
 {
 	GetAshinMovement()->ReleaseJump();
+}
+
+void AAshinCharacter::OnRoll()
+{
+	// Learned in scene I.03. An unknown tag would be a broken Config/Tags/Act1.ini, so let it be reported.
+	const FGameplayTag Ability = FGameplayTag::RequestGameplayTag(TEXT("act1.ability.roll"));
+	const UAshinProgressSubsystem* Progress = UGameInstance::GetSubsystem<UAshinProgressSubsystem>(GetGameInstance());
+	if (Progress && Progress->HasFact(Ability))
+	{
+		GetAshinMovement()->TryRoll();
+	}
 }
 
 void AAshinCharacter::OnInteract()

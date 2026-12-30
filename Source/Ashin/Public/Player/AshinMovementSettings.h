@@ -72,6 +72,47 @@ struct ASHIN_API FAshinMovementSettings
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Jump", meta = (ClampMin = "0"))
 	float MinRiseTime = 0.05f;
 
+	/** Spec: 0.33. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Roll", meta = (ClampMin = "0.01"))
+	float RollTime = 0.33f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Roll", meta = (ClampMin = "1"))
+	float RollDistance = 260.f;
+
+	/** From the start of one roll to the start of the next. Spec: 0.65. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Roll", meta = (ClampMin = "0"))
+	float RollInterval = 0.65f;
+
+	/** Largest gap between the hero and the edge. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ledge", meta = (ClampMin = "0"))
+	float LedgeReach = 40.f;
+
+	/** The edge must be this far above the feet, up to LedgeMaxHeight. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ledge", meta = (ClampMin = "0"))
+	float LedgeMinHeight = 90.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ledge", meta = (ClampMin = "0"))
+	float LedgeMaxHeight = 200.f;
+
+	/** Height of the edge above the feet while hanging. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ledge", meta = (ClampMin = "0"))
+	float LedgeHangHeight = 170.f;
+
+	/** A faster rise passes the edge, so a jump is not cut short by it. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ledge", meta = (ClampMin = "0"))
+	float LedgeMaxRiseSpeed = 150.f;
+
+	/** Time to reach the hanging position. The pull-up starts no sooner. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ledge", meta = (ClampMin = "0.01"))
+	float LedgeSettleTime = 0.1f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ledge", meta = (ClampMin = "0.01"))
+	float LedgeClimbTime = 0.45f;
+
+	/** After letting go no edge is grabbed for this long. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ledge", meta = (ClampMin = "0"))
+	float LedgeRegrabDelay = 0.25f;
+
 	/** v = 2H / T */
 	float GetJumpSpeed() const { return 2.f * JumpHeight / TimeToApex; }
 
