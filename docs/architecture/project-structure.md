@@ -1,6 +1,6 @@
 # Структура проекта ASHIN
 
-Основа для всех работ по игре. Каркас ещё не собирался в Unreal: сборка и импорт проверяются на ПК с редактором.
+Основа для всех работ по игре. Каркас собран на Windows в UE 5.9.0: импорт 13 персонажей и тесты `Ashin.` прошли.
 
 Версия движка — 5.9: её же требует проба `StopTrial` в этом репозитории. Справка в `docs/engine-reference/unreal` написана для 5.8, поэтому новые API сверяйте с документацией Epic.
 
@@ -61,17 +61,20 @@
 
 1 единица = 1 см. X — вдоль уровня, Z — вверх, Y — глубина. Персонажи смотрят в +X, стоят корнем в нуле, поэтому поворот модели на −90° в блюпринте не нужен.
 
+Сейчас модели — заготовки без UV-развёртки, для текстур её нужно сделать. У персонажей 01–09 Unreal при импорте пересоздал позу привязки, поэтому деформации в анимации нужно проверить глазами.
+
 ## Первый запуск на Windows
 
-Папка с репозиторием должна лежать по пути без пробелов. Нужны Unreal Engine 5.9, Visual Studio 2022 17.14 или новее с компонентами для C++ и Git LFS.
+Нужны Unreal Engine 5.9, Visual Studio 2022 17.14 или новее с компонентами для C++ и Git LFS.
 
 ```bat
-set UE=C:\Program Files\Epic Games\UE_5.9
-"%UE%\Engine\Build\BatchFiles\Build.bat" AshinEditor Win64 Development -Project="<путь>\Ashin.uproject"
-"%UE%\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "<путь>\Ashin.uproject" -run=pythonscript -script="<путь>/tools/import/import_act1.py"
-"%UE%\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "<путь>\Ashin.uproject" -ExecCmds="Automation RunTests Ashin.; Quit" -unattended -nullrhi -stdout
+set UE_ROOT=<папка UE_5.9>
+set ASHIN_ART_SOURCE=<папка с skeleton_manifest.json>
+"%UE_ROOT%\Engine\Build\BatchFiles\Build.bat" AshinEditor Win64 Development -Project="<путь>\Ashin.uproject"
+"%UE_ROOT%\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "<путь>\Ashin.uproject" -run=pythonscript -script="<путь>/tools/import/import_act1.py"
+"%UE_ROOT%\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "<путь>\Ashin.uproject" -ExecCmds="Automation RunTests Ashin.; Quit" -unattended -nullrhi -stdout
 ```
 
-Папку с FBX можно задать параметром `--source` или переменной `ASHIN_ART_SOURCE`. Импорт сверяет каждую кость с `skeleton_manifest.json` и пишет отчёт в `Saved/ImportReports/act1.json`.
+Unreal делит значение `-script` по пробелам. Если в пути к репозиторию есть пробел, скопируйте `tools/import` в папку без пробелов и укажите её. Импорт сверяет каждую кость с `skeleton_manifest.json` и пишет отчёт в `Saved/ImportReports/act1.json`.
 
 У каждого персонажа свой скелет. У восьми людей одинаковая иерархия костей, поэтому общие анимации можно подключать через Compatible Skeletons.
