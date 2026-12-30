@@ -5,7 +5,8 @@
 #include "Core/Save/AshinTwinStore.h"
 #include "Kismet/GameplayStatics.h"
 
-namespace
+// A named namespace: in a unity build unnamed ones clash with names in engine headers.
+namespace AshinSaveSlots
 {
 	FString SlotName(int32 Slot)
 	{
@@ -95,7 +96,7 @@ bool UAshinSaveSubsystem::ContinueCampaign(int32 Slot)
 
 bool UAshinSaveSubsystem::DeleteSlot(int32 Slot)
 {
-	if (!IsSlotNumber(Slot) || !FAshinTwinStore(Storage, SlotName(Slot)).Delete())
+	if (!IsSlotNumber(Slot) || !FAshinTwinStore(Storage, AshinSaveSlots::SlotName(Slot)).Delete())
 	{
 		return false;
 	}
@@ -193,7 +194,7 @@ EAshinSlotState UAshinSaveSubsystem::ReadSlot(int32 Slot, UAshinCampaignSave*& O
 {
 	OutSave = nullptr;
 	TArray<uint8> Payload;
-	const EAshinStoreResult Result = FAshinTwinStore(Storage, SlotName(Slot)).Load(Payload);
+	const EAshinStoreResult Result = FAshinTwinStore(Storage, AshinSaveSlots::SlotName(Slot)).Load(Payload);
 	if (Result == EAshinStoreResult::Empty)
 	{
 		return EAshinSlotState::Empty;
@@ -224,7 +225,7 @@ bool UAshinSaveSubsystem::WriteRecord()
 
 	TArray<uint8> Payload;
 	return UGameplayStatics::SaveGameToMemory(Save, Payload)
-		&& FAshinTwinStore(Storage, SlotName(CurrentSlot)).Save(Payload);
+		&& FAshinTwinStore(Storage, AshinSaveSlots::SlotName(CurrentSlot)).Save(Payload);
 }
 
 void UAshinSaveSubsystem::RequestSave()

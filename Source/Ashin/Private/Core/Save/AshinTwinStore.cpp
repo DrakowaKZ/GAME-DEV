@@ -3,7 +3,8 @@
 #include "Core/Save/AshinSaveStorage.h"
 #include "Misc/Crc.h"
 
-namespace
+// A named namespace: in a unity build unnamed ones clash with names in engine headers.
+namespace AshinTwinStoreFile
 {
 	struct FCopyHeader
 	{
@@ -77,7 +78,7 @@ FAshinTwinStore::FCopy FAshinTwinStore::ReadCopy(const TCHAR* Suffix) const
 	Copy.bExists = Storage.Exists(Copy.Name);
 
 	TArray<uint8> Bytes;
-	Copy.bGood = Copy.bExists && Storage.Read(Copy.Name, Bytes) && Unpack(Bytes, Copy.Generation, Copy.Payload);
+	Copy.bGood = Copy.bExists && Storage.Read(Copy.Name, Bytes) && AshinTwinStoreFile::Unpack(Bytes, Copy.Generation, Copy.Payload);
 	return Copy;
 }
 
@@ -111,7 +112,7 @@ bool FAshinTwinStore::Save(const TArray<uint8>& Payload)
 	const bool bKeepA = A.bGood && (!B.bGood || A.Generation > B.Generation);
 	const FCopy& Keep = bKeepA ? A : B;
 	const FCopy& Target = bKeepA ? B : A;
-	const TArray<uint8> Bytes = Pack(Keep.bGood ? Keep.Generation + 1 : 1, Payload);
+	const TArray<uint8> Bytes = AshinTwinStoreFile::Pack(Keep.bGood ? Keep.Generation + 1 : 1, Payload);
 
 	TArray<uint8> Written;
 	return Storage.Write(Target.Name, Bytes) && Storage.Read(Target.Name, Written) && Written == Bytes;
