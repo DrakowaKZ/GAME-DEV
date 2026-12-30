@@ -33,11 +33,14 @@ public:
 	void RemoveMovementLock(FName Reason);
 
 	UFUNCTION(BlueprintPure, Category = "Ashin|Movement")
-	bool IsMovementLocked() const { return !Locks.IsEmpty(); }
+	bool IsMovementLocked() const { return KnockbackTime > 0.f || !Locks.IsEmpty(); }
 
-	/** Replaces the current velocity, in cm/s. Depth is ignored. */
+	/**
+	 * Pushes the hero along X at a steady speed: Distance cm in Seconds. Direction is 1 or -1.
+	 * Control is locked meanwhile, facing stays, and on the ground the push stops at a ledge.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "Ashin|Movement")
-	void ApplyKnockback(FVector NewVelocity);
+	void ApplyKnockback(int32 Direction, float Distance, float Seconds);
 
 	/** Switches the jump windows. In the air the change waits for the landing. */
 	UFUNCTION(BlueprintCallable, Category = "Ashin|Movement")
@@ -65,6 +68,8 @@ public:
 
 private:
 	const UAshinMovementData& GetData() const;
+	void TickKnockback(float DeltaTime);
+	void EndKnockback();
 
 	/** Optional. The class defaults of UAshinMovementData are used when it is empty. */
 	UPROPERTY(EditDefaultsOnly, Category = "Ashin")
@@ -76,6 +81,9 @@ private:
 	FVector LastGroundedLocation = FVector::ZeroVector;
 	float MoveInput = 0.f;
 	int32 Facing = 1;
+	/** Signed, cm/s. */
+	float KnockbackSpeed = 0.f;
+	float KnockbackTime = 0.f;
 	bool bAssistRequested = false;
 	bool bAssistActive = false;
 };

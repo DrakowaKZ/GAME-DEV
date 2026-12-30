@@ -30,6 +30,11 @@ void UAshinMovementComponent::BeginPlay()
 
 void UAshinMovementComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
+	if (KnockbackSpeed != 0.f && KnockbackTime <= 0.f)
+	{
+		EndKnockback();
+	}
+
 	const bool bGrounded = IsMovingOnGround();
 	if (bGrounded)
 	{
@@ -47,6 +52,7 @@ void UAshinMovementComponent::TickComponent(float DeltaTime, ELevelTick TickType
 		AddInputVector(FVector::XAxisVector * Axis);
 	}
 	MaxWalkSpeed = RunRamp.Tick(DeltaTime, Direction, bGrounded, Settings);
+	TickKnockback(DeltaTime);
 
 	const FAshinJumpCommand Jump = JumpLogic.Tick(DeltaTime, bGrounded, Settings, bAssistActive ? GetData().Assist : GetData().Standard);
 	if (Jump.bStartJump)
@@ -99,15 +105,38 @@ void UAshinMovementComponent::RemoveMovementLock(FName Reason)
 	Locks.Remove(Reason);
 }
 
-void UAshinMovementComponent::ApplyKnockback(FVector NewVelocity)
+void UAshinMovementComponent::ApplyKnockback(int32 Direction, float Distance, float Seconds)
 {
+	if (Direction == 0 || Distance <= 0.f || Seconds <= 0.f)
+	{
+		return;
+	}
 	JumpLogic.Reset();
 	RunRamp.Reset();
-	Velocity = FVector(NewVelocity.X, 0.f, NewVelocity.Z);
-	if (Velocity.Z > 0.f)
+	KnockbackSpeed = (Direction < 0 ? -1.f : 1.f) * Distance / Seconds;
+	KnockbackTime = Seconds;
+	bCanWalkOffLedges = false;
+}
+
+void UAshinMovementComponent::TickKnockback(float DeltaTime)
+{
+	if (KnockbackTime <= 0.f)
 	{
-		SetMovementMode(MOVE_Falling);
+		return;
 	}
+	// Full input at the speed limit keeps the speed steady; without input the hero would brake.
+	Velocity.X = KnockbackSpeed;
+	MaxWalkSpeed = FMath::Abs(KnockbackSpeed);
+	AddInputVector(FVector::XAxisVector * FMath::Sign(KnockbackSpeed));
+	KnockbackTime -= DeltaTime;
+}
+
+void UAshinMovementComponent::EndKnockback()
+{
+	KnockbackTime = 0.f;
+	KnockbackSpeed = 0.f;
+	bCanWalkOffLedges = true;
+	Velocity.X = 0.f;
 }
 
 void UAshinMovementComponent::SetFacing(int32 NewFacing)
@@ -118,6 +147,7 @@ void UAshinMovementComponent::SetFacing(int32 NewFacing)
 
 void UAshinMovementComponent::ResetMotion()
 {
+	EndKnockback();
 	StopMovementImmediately();
 	ConsumeInputVector();
 	JumpLogic.Reset();
