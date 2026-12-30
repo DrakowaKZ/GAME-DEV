@@ -37,8 +37,8 @@ class Builder:
         self.cube = unreal.load_asset(CUBE)
         self.count = 0
 
-    def spawn(self, cls, label, at, pitch=0.0):
-        actor = self.actors.spawn_actor_from_class(cls, unreal.Vector(*at), unreal.Rotator(roll=0, pitch=pitch, yaw=0))
+    def spawn(self, cls, label, at, pitch=0.0, yaw=0.0):
+        actor = self.actors.spawn_actor_from_class(cls, unreal.Vector(*at), unreal.Rotator(roll=0, pitch=pitch, yaw=yaw))
         if not actor:
             raise RuntimeError(f"could not place {label}")
         actor.set_actor_label(label)
@@ -74,7 +74,8 @@ class Builder:
             raise RuntimeError(f"unknown actor type {kind}")
 
     def daylight(self):
-        sun = self.spawn(unreal.DirectionalLight, "Sun", (0, 0, 2000), pitch=-45)
+        # The game camera looks along -Y, so the sun shines the same way and lights the faces it sees.
+        sun = self.spawn(unreal.DirectionalLight, "Sun", (0, 0, 2000), pitch=-45, yaw=-60)
         light = sun.get_component_by_class(unreal.DirectionalLightComponent)
         light.set_mobility(unreal.ComponentMobility.MOVABLE)
         light.set_editor_property("atmosphere_sun_light", True)
