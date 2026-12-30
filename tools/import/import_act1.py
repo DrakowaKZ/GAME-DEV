@@ -4,6 +4,9 @@ Run by the editor's Python, see docs/architecture/project-structure.md:
     UnrealEditor-Cmd.exe <abs>/Ashin.uproject -run=pythonscript
         -script="<abs>/tools/import/import_act1.py --source <folder with skeleton_manifest.json>"
 
+The script path must not contain spaces: Unreal splits the -script value on them.
+--source may be replaced by the ASHIN_ART_SOURCE environment variable.
+
 Options: --only 01,02   import some characters
          --reimport     replace meshes that are already in the project
 Report: Saved/ImportReports/act1.json. Any problem makes the script fail.
@@ -19,13 +22,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from rig_expectations import compare_bones, expected_bones  # noqa: E402
 
-DEFAULT_SOURCE = r"C:\Users\w2\Documents\ChatGPT\2D-экшн-платформер\IMG\UE5"
 CONTENT_ROOT = "/Game/Ashin/Characters"
 
 
 def parse_args():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--source", default=os.environ.get("ASHIN_ART_SOURCE", DEFAULT_SOURCE))
+    source = os.environ.get("ASHIN_ART_SOURCE")
+    parser.add_argument("--source", default=source, required=source is None)
     parser.add_argument("--only", default="")
     parser.add_argument("--reimport", action="store_true")
     return parser.parse_args()
