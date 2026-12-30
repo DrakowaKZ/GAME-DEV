@@ -2,7 +2,7 @@
 
 Run by the editor's Python after the project is built, like import_act1_audio.py:
     UnrealEditor-Cmd.exe <abs>/Ashin.uproject -run=pythonscript
-        -script="<abs>/tools/import/import_act1_voice.py --source <folder with lines.csv and wav/>"
+        -script="<abs>/tools/import/import_act1_voice.py --source <folder with lines.csv and the wav files>"
 
 --source may be replaced by the ASHIN_VOICE_SOURCE environment variable. No spaces in the script path.
 The texts and recordings are not in the repository, which is public.
@@ -53,6 +53,8 @@ def load_or_create_table():
 def main():
     source = parse_args().source
     wav_folder = os.path.join(source, "wav")
+    if not os.path.isdir(wav_folder):  # the unpacked act1-voice.zip keeps them beside lines.csv
+        wav_folder = source
     with open(os.path.join(source, "lines.csv"), encoding="utf-8-sig") as handle:
         sheet = handle.read()
     ids, rows = table_csv(sheet, [name for name in os.listdir(wav_folder) if name.endswith(".wav")])
