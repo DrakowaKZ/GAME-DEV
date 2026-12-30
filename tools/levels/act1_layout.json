@@ -32,7 +32,7 @@
     {"kind": "item", "x": 3500, "on": "path", "task": "act1.scene01.staff", "fact": "act1.item.staff"},
     {"kind": "task", "x": 4600, "on": "path", "task": "act1.scene01.barrier", "fact": "act1.task.rubble_barrier"},
     {"kind": "cp", "x": 6000, "on": "path", "id": "act1.cp1"},
-    {"kind": "wolf", "x": 6500, "on": "wolf_shelf"}
+    {"kind": "wolf", "x": 6500, "on": "wolf_shelf", "signal": "companion.signal.call", "look_x": 7200}
    ],
    "group_route": [],
    "origin_x": 0,
@@ -76,16 +76,16 @@
     {"a": "rise", "b": "bank", "how": "walk", "role": "main"}
    ],
    "combat": [
-    {"id": "act1.scene02.runner", "x0": 5200, "x1": 6400, "on": "shelf", "enemy_x": 5900, "safe_on": "wolf_stone", "frame": 1200}
+    {"id": "act1.scene02.runner", "x0": 5200, "x1": 6400, "on": "shelf", "enemy_x": 5900, "safe_on": "wolf_stone", "frame": 1200, "enemy": "AshinRubbleRunner", "fact": "act1.encounter.rubble_runner"}
    ],
    "points": [
-    {"kind": "wolf", "x": 900, "on": "damp"},
+    {"kind": "wolf", "x": 900, "on": "damp", "signal": "companion.signal.attention", "look_x": 1200},
     {"kind": "task", "x": 1200, "on": "damp", "task": "act1.scene02.track"},
     {"kind": "note", "x": 2200, "on": "damp"},
     {"kind": "note", "x": 2900, "on": "boulder"},
     {"kind": "note", "x": 3650, "on": "upper2"},
     {"kind": "safe", "x": 4020, "on": "pocket"},
-    {"kind": "wolf", "x": 4970, "on": "wolf_stone"},
+    {"kind": "wolf", "x": 4970, "on": "wolf_stone", "signal": "companion.signal.danger", "look_x": 5900},
     {"kind": "enemy", "x": 5900, "on": "shelf"},
     {"kind": "note", "x": 5700, "on": "low"},
     {"kind": "cp", "x": 7700, "on": "bank", "id": "act1.cp2"}

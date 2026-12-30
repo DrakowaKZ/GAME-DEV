@@ -78,7 +78,7 @@ class BlockoutPlanTest(unittest.TestCase):
 
     def test_first_scene_has_its_gameplay_actors(self):
         kinds = sorted(a["type"] for a in self.plan["actors"])
-        self.assertEqual(kinds, ["barrier", "checkpoint", "fall_zone", "pickup", "start"])
+        self.assertEqual(kinds, ["barrier", "checkpoint", "fall_zone", "pickup", "start", "wolf"])
 
     def test_barrier_cannot_be_jumped_over(self):
         self.assertGreater(BARRIER_HEIGHT, LAYOUT["metrics"]["jump_hold"])
@@ -93,13 +93,38 @@ class BlockoutPlanTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             plan_scene(LAYOUT["scenes"][2])
 
+    def test_fight_covers_its_shelf_but_neither_the_bypass_nor_the_safe_point(self):
+        scene = LAYOUT["scenes"][1]
+        arena = next(a for a in plan_scene(scene)["actors"] if a["type"] == "arena")
+        (x, _, z), (half_x, _, half_z) = arena["at"], arena["extent"]
+        shelf, low = platform(LAYOUT, 2, "shelf"), platform(LAYOUT, 2, "low")
+        self.assertEqual((x - half_x, x + half_x), (shelf["x0"], shelf["x1"]))
+        self.assertEqual(z - half_z, shelf["z"])
+        self.assertLess(low["z"] + LAYOUT["metrics"]["hero_height"], z - half_z)
+        self.assertLess(arena["safe_at"][0] + 30, x - half_x)  # 30 is the hero's capsule radius
+
+    def test_wolf_walks_the_main_path_and_every_stop_lies_on_it(self):
+        for scene in LAYOUT["scenes"][:2]:
+            wolf = next(a for a in plan_scene(scene)["actors"] if a["type"] == "wolf")
+            xs = [point[0] for point in wolf["line"]]
+            self.assertEqual(xs, sorted(xs))
+            self.assertGreater(xs[-1], xs[0])
+            for stop in wolf["stops"]:
+                x, _, z = stop["at"]
+                self.assertTrue(any(a[0] <= x <= b[0] and a[2] == z == b[2] for a, b in zip(wolf["line"], wolf["line"][1:])), stop)
+
+    def test_scene_without_its_own_start_begins_on_its_first_platform(self):
+        start = next(a for a in plan_scene(LAYOUT["scenes"][1])["actors"] if a["type"] == "start")
+        self.assertEqual(start["at"], (200, 0, 95))
+
     def test_every_tag_used_is_declared(self):
         declared = set()
         folder = os.path.join(ROOT, "Config", "Tags")
         for name in os.listdir(folder):
             with open(os.path.join(folder, name), encoding="utf-8") as handle:
                 declared |= set(re.findall(r'Tag="([^"]+)"', handle.read()))
-        used = {a["tag"] for a in self.plan["actors"] if "tag" in a}
+        plans = [plan_scene(scene) for scene in LAYOUT["scenes"][:2]]
+        used = {a["tag"] for plan in plans for a in plan["actors"] if "tag" in a}
         self.assertEqual(used - declared, set())
 
 

@@ -20,6 +20,7 @@ from blockout_plan import plan_scene  # noqa: E402
 
 MAPS = "/Game/Ashin/Maps/Act1"
 OWNED = "AshinBlockout"
+WOLF_MESH = "/Game/Ashin/Characters/BozGurd/Imported/SK_BozGurd"
 CUBE = "/Engine/BasicShapes/Cube"  # 100 cm side, pivot in the centre
 
 
@@ -29,6 +30,12 @@ def gameplay_tag(name):
     if not unreal.GameplayTagLibrary.is_gameplay_tag_valid(tag):
         raise RuntimeError(f"unknown gameplay tag {name}; see Config/Tags")
     return tag
+
+
+def missing_class(item):
+    """Name of a C++ class the actor needs and this build does not have, or None."""
+    needed = {"arena": ["AshinCombatArena", item.get("enemy")], "wolf": ["BozGurd", "BozGurdRoute"]}
+    return next((name for name in needed.get(item["type"], []) if not hasattr(unreal, name)), None)
 
 
 class Builder:
@@ -70,8 +77,44 @@ class Builder:
         elif kind == "fall_zone":
             actor = self.spawn(unreal.AshinFallZone, item["label"], at)
             actor.get_component_by_class(unreal.BoxComponent).set_box_extent(unreal.Vector(*item["extent"]))
+        elif kind == "arena":
+            enemy = self.spawn(getattr(unreal, item["enemy"]), item["label"] + "_Enemy", item["enemy_at"])
+            actor = self.spawn(unreal.AshinCombatArena, item["label"], at)
+            actor.get_component_by_class(unreal.BoxComponent).set_box_extent(unreal.Vector(*item["extent"]))
+            safe = [s - a for s, a in zip(item["safe_at"], at)]
+            actor.get_component_by_class(unreal.ArrowComponent).set_editor_property("relative_location", unreal.Vector(*safe))
+            actor.set_editor_property("enemy", enemy)
+            actor.set_editor_property("encounter_tag", gameplay_tag(item["tag"]))
+        elif kind == "wolf":
+            self.wolf(item)
         else:
             raise RuntimeError(f"unknown actor type {kind}")
+
+    def wolf(self, item):
+        # The route actor stands at the origin, so its relative positions are scene positions.
+        route = self.spawn(unreal.BozGurdRoute, item["label"] + "_Route", (0, 0, 0))
+        spline = route.get_component_by_class(unreal.SplineComponent)
+        spline.clear_spline_points(False)
+        for point in item["line"]:
+            spline.add_spline_point(unreal.Vector(*point), unreal.SplineCoordinateSpace.WORLD, False)
+        for index in range(len(item["line"])):
+            spline.set_spline_point_type(index, unreal.SplinePointType.LINEAR, False)
+        spline.update_spline()
+        stops = []
+        for mark in item["stops"]:
+            stop = unreal.BozGurdStop()
+            stop.set_editor_property("location", unreal.Vector(*mark["at"]))
+            stop.set_editor_property("look_at", unreal.Vector(*mark["look"]))
+            stop.set_editor_property("signal", gameplay_tag(mark["signal"]))
+            stops.append(stop)
+        route.set_editor_property("stops", stops)
+
+        wolf = self.spawn(unreal.BozGurd, item["label"], item["at"])
+        wolf.set_editor_property("route", route)
+        if unreal.EditorAssetLibrary.does_asset_exist(WOLF_MESH):
+            wolf.get_component_by_class(unreal.SkeletalMeshComponent).set_skeletal_mesh_asset(unreal.load_asset(WOLF_MESH))
+        else:
+            unreal.log_warning(f"{WOLF_MESH} is not imported: the wolf will be invisible")
 
     def daylight(self):
         # The game camera looks along -Y, so the sun shines the same way and lights the faces it sees.
@@ -107,7 +150,11 @@ def main():
     for item in plan["boxes"]:
         builder.box(item)
     for item in plan["actors"]:
-        builder.gameplay(item)
+        absent = missing_class(item)
+        if absent:
+            plan["skipped"].append(f"{item['label']} (no class {absent})")
+        else:
+            builder.gameplay(item)
     builder.daylight()
 
     if not levels.save_current_level():

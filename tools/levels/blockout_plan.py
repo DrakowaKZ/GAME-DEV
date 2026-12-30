@@ -7,6 +7,8 @@ SLOPE_THICKNESS = 100
 CAPSULE_HALF = 90    # Ashin is 176 cm tall; spawn points sit at capsule centre height
 SPAWN_LIFT = 5       # keeps the capsule off the floor so that a teleport is never blocked
 BARRIER_HEIGHT = 250  # above the 180 cm jump: only the staff opens the way
+ARENA_HEIGHT = 400   # above the shelf, higher than a jump, so the hero cannot leap out of the fight
+WOLF_LEAD_IN = 200   # the route starts this far before the first stop
 NOT_BUILT = {"plank", "hazard"}  # scene I.03 needs its own actors
 
 
@@ -31,6 +33,58 @@ def platform_box(platform, bottom):
     }
 
 
+def main_path(scene, first, last):
+    """Platform ids from first to last along the main links, or None when they do not connect."""
+    paths = [[first]]
+    seen = {first}
+    while paths:
+        path = paths.pop(0)
+        if path[-1] == last:
+            return path
+        for link in scene["links"]:
+            if link["a"] == path[-1] and link["role"] == "main" and link["b"] not in seen:
+                seen.add(link["b"])
+                paths.append(path + [link["b"]])
+    return None
+
+
+def wolf_route(scene, platforms):
+    """Ground line and stops of the wolf. None when the scene has no signals or the stops are not connected."""
+    marks = [p for p in scene["points"] if p["kind"] == "wolf" and "signal" in p]
+    if not marks:
+        return None
+    path = main_path(scene, marks[0]["on"], marks[-1]["on"])
+    if not path:
+        return None
+
+    first = platforms[path[0]]
+    start = max(first["x0"], marks[0]["x"] - WOLF_LEAD_IN)
+    end = marks[-1]["x"]
+    line = []
+    for name in path:
+        platform = platforms[name]
+        for x in (max(start, platform["x0"]), min(end, platform["x1"])):
+            line.append((x, 0, surface(platform, x)))
+    stops = []
+    for mark in marks:
+        z = surface(platforms[mark["on"]], mark["x"])
+        stops.append({"at": (mark["x"], 0, z), "look": (mark["look_x"], 0, z + CAPSULE_HALF), "signal": mark["signal"]})
+    return {"type": "wolf", "label": "BozGurd", "at": line[0], "line": line, "stops": stops}
+
+
+def arena(fight, platforms):
+    """Fight zone over its shelf only: the bypass underneath must not start the fight."""
+    floor, safe = platforms[fight["on"]], platforms[fight["safe_on"]]
+    safe_x = (safe["x0"] + safe["x1"]) / 2
+    return {
+        "type": "arena", "label": "Arena_" + fight["fact"].rsplit(".", 1)[1], "tag": fight["fact"], "enemy": fight["enemy"],
+        "at": ((fight["x0"] + fight["x1"]) / 2, 0, floor["z"] + ARENA_HEIGHT / 2),
+        "extent": ((fight["x1"] - fight["x0"]) / 2, DEPTH / 2, ARENA_HEIGHT / 2),
+        "enemy_at": (fight["enemy_x"], 0, floor["z"] + CAPSULE_HALF),
+        "safe_at": (safe_x, 0, surface(safe, safe_x) + CAPSULE_HALF + SPAWN_LIFT),
+    }
+
+
 def plan_scene(scene):
     """Return {"boxes": [...], "actors": [...], "skipped": [...]} in scene coordinates."""
     unsupported = [p["id"] for p in scene["platforms"] if p["kind"] in NOT_BUILT]
@@ -43,6 +97,18 @@ def plan_scene(scene):
     boxes = [dict(platform_box(p, bottom), label=f"Block_{p['id']}") for p in scene["platforms"]]
 
     actors, skipped = [], []
+    if not any(p["kind"] == "start" for p in scene["points"]):
+        entry = min((p for p in scene["platforms"] if p["kind"] == "ground"), key=lambda p: p["x0"])
+        x = entry["x0"] + 200
+        actors.append({"type": "start", "label": "Start", "at": (x, 0, surface(entry, x) + CAPSULE_HALF + SPAWN_LIFT)})
+    for fight in scene["combat"]:
+        if "enemy" in fight:
+            actors.append(arena(fight, platforms))
+        else:
+            skipped.append(f"fight at x={fight['x0']}")
+    wolf = wolf_route(scene, platforms)
+    if wolf:
+        actors.append(wolf)
     for point in scene["points"]:
         x, z = point["x"], surface(platforms[point["on"]], point["x"])
         standing = z + CAPSULE_HALF + SPAWN_LIFT
@@ -57,7 +123,7 @@ def plan_scene(scene):
         elif point.get("fact") == "act1.task.rubble_barrier":
             actors.append({"type": "barrier", "label": "RubbleBarrier", "at": (x, 0, z + BARRIER_HEIGHT / 2),
                            "size": (100, DEPTH, BARRIER_HEIGHT), "tag": point["fact"]})
-        else:
+        elif not (point["kind"] == "enemy" or (point["kind"] == "wolf" and wolf)):
             skipped.append(f"{point['kind']} at x={x}")
 
     # Safety net below the whole scene, wider than the ground so that nobody falls past it.
