@@ -28,11 +28,10 @@ framework:
 
 engine:
   name: "Unreal"
-  version: "5.9"   # same as the StopTrial prototype; confirm against the installed editor
+  version: "5.9"
   language: "C++"
   rendering: "Lumen + Nanite (deferred)"
   physics: "Chaos"
-  path: "C:/Program Files/Epic Games/UE_5.9"   # TODO: confirm, default launcher folder
 
 specialists:
   code: "unreal-specialist"
@@ -49,8 +48,9 @@ naming:
   scenes: PascalCase
 
 commands:
-  # TODO: not run yet; confirm on the machine that has Unreal installed
-  build: '"C:/Program Files/Epic Games/UE_5.9/Engine/Binaries/DotNET/AutomationTool/AutomationTool.exe" BuildCookRun -project="$(pwd -W 2>/dev/null || pwd)/Ashin.uproject" -platform=Win64 -build -cook'
-  test: '"C:/Program Files/Epic Games/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$(pwd -W 2>/dev/null || pwd)/Ashin.uproject" -ExecCmds="Automation RunTests Ashin.; Quit" -unattended -nullrhi -stdout -FullStdOutLogOutput'
-  run: '"C:/Program Files/Epic Games/UE_5.9/Engine/Binaries/Win64/UnrealEditor.exe" "$(pwd -W 2>/dev/null || pwd)/Ashin.uproject" -game -windowed -ResX=1280 -ResY=720'
-  smoke: '"C:/Program Files/Epic Games/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$(pwd -W 2>/dev/null || pwd)/Ashin.uproject" -game -nullrhi -unattended -stdout -ExecCmds="Quit"'
+  # UE_ROOT is an environment variable with the engine folder; it differs per machine.
+  # The editor build and the tests ran on Windows with 5.9.0; build (packaging), run and smoke have not.
+  build: '"$UE_ROOT/Engine/Binaries/DotNET/AutomationTool/AutomationTool.exe" BuildCookRun -project="$(pwd -W 2>/dev/null || pwd)/Ashin.uproject" -platform=Win64 -build -cook'
+  test: '"$UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$(pwd -W 2>/dev/null || pwd)/Ashin.uproject" -ExecCmds="Automation RunTests Ashin.; Quit" -unattended -nullrhi -stdout -FullStdOutLogOutput'
+  run: '"$UE_ROOT/Engine/Binaries/Win64/UnrealEditor.exe" "$(pwd -W 2>/dev/null || pwd)/Ashin.uproject" -game -windowed -ResX=1280 -ResY=720'
+  smoke: '"$UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$(pwd -W 2>/dev/null || pwd)/Ashin.uproject" -game -nullrhi -unattended -stdout -ExecCmds="Quit"'
