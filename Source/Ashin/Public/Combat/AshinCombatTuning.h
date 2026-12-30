@@ -16,6 +16,14 @@ struct ASHIN_API FAshinHeroCombatTuning
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Health", meta = (ClampMin = 0))
 	float HurtProtectionSeconds = 0.85f;
 
+	/** How far a hit pushes Ashin along X. Movement performs the push. Proposed, not in the spec. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Health", meta = (ClampMin = 0))
+	float KnockbackDistance = 80.0f;
+
+	/** Duration of the push. Proposed, not in the spec. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Health", meta = (ClampMin = 0.01))
+	float KnockbackSeconds = 0.2f;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Staff", meta = (ClampMin = 0))
 	float StaffWindupSeconds = 0.15f;
 

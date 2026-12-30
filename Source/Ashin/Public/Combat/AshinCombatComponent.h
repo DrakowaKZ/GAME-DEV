@@ -42,6 +42,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Ashin|Combat")
 	void RefillHealth();
 
+	/** Numbers in use, for the movement and the animation that follow the combat events. */
+	const FAshinHeroCombatTuning& GetTuning() const { return Tuning; }
+
 	/** Told by the arena; the HUD shows health only while this is true. */
 	void SetInCombat(bool bNewInCombat);
 
