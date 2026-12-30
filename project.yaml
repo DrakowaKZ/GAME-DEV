@@ -25,3 +25,32 @@ framework:
 # here. `/project-settings --local <key>=<value>` writes there; `/project-settings <key>=<value>`
 # edits this file. See `.claude/docs/config-resolution.md` for the full
 # precedence order.
+
+engine:
+  name: "Unreal"
+  version: "5.9"   # same as the StopTrial prototype; confirm against the installed editor
+  language: "C++"
+  rendering: "Lumen + Nanite (deferred)"
+  physics: "Chaos"
+  path: "C:/Program Files/Epic Games/UE_5.9"   # TODO: confirm, default launcher folder
+
+specialists:
+  code: "unreal-specialist"
+  shader: "unreal-specialist"
+  ui: "ue-umg-specialist"
+  additional: ["ue-gas-specialist", "ue-blueprint-specialist", "ue-replication-specialist"]
+
+naming:
+  classes: PascalCase
+  variables: PascalCase
+  constants: SCREAMING_SNAKE   # UNVERIFIED: not sourceable from docs/engine-reference/unreal/; confirm before relying on it
+  signals: "PascalCase On<Event>"
+  files: PascalCase
+  scenes: PascalCase
+
+commands:
+  # TODO: not run yet; confirm on the machine that has Unreal installed
+  build: '"C:/Program Files/Epic Games/UE_5.9/Engine/Binaries/DotNET/AutomationTool/AutomationTool.exe" BuildCookRun -project="$(pwd -W 2>/dev/null || pwd)/Ashin.uproject" -platform=Win64 -build -cook'
+  test: '"C:/Program Files/Epic Games/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$(pwd -W 2>/dev/null || pwd)/Ashin.uproject" -ExecCmds="Automation RunTests Ashin.; Quit" -unattended -nullrhi -stdout -FullStdOutLogOutput'
+  run: '"C:/Program Files/Epic Games/UE_5.9/Engine/Binaries/Win64/UnrealEditor.exe" "$(pwd -W 2>/dev/null || pwd)/Ashin.uproject" -game -windowed -ResX=1280 -ResY=720'
+  smoke: '"C:/Program Files/Epic Games/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$(pwd -W 2>/dev/null || pwd)/Ashin.uproject" -game -nullrhi -unattended -stdout -ExecCmds="Quit"'
