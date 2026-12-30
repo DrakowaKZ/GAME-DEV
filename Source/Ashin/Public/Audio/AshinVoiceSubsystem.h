@@ -1,8 +1,8 @@
 #pragma once
 
+#include "Containers/Ticker.h"
 #include "CoreMinimal.h"
 #include "Engine/DataTable.h"
-#include "Engine/TimerHandle.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "AshinVoiceSubsystem.generated.h"
 
@@ -32,7 +32,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAshinVoiceLineEnded, FName, LineId)
 
 /**
  * Plays one voice line at a time and tells the interface which subtitle to show.
- * Lines and their subtitles run on the game timer, so both stop while the game is paused.
+ * A line and its subtitle wait while the game is paused, unless the line was started during the pause:
+ * a card that pauses the game before it speaks is heard to the end.
  */
 UCLASS(Config = GameUserSettings)
 class ASHIN_API UAshinVoiceSubsystem : public UGameInstanceSubsystem
@@ -70,9 +71,16 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Ashin|Voice")
 	FAshinVoiceLineEnded OnLineEnded;
 
+	/** Counts down the current line and ends it when its time is up. Called every frame. */
+	void AdvanceLine(float DeltaSeconds, bool bGamePaused);
+
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
 
 private:
+	bool Tick(float DeltaSeconds);
+	bool IsGamePaused() const;
+
 	/** Silences the current line without telling anyone. */
 	void ClearLine();
 
@@ -83,5 +91,7 @@ private:
 	TObjectPtr<UAudioComponent> Voice;
 
 	FName CurrentLine;
-	FTimerHandle EndTimer;
+	float SecondsLeft = 0.f;
+	bool bRunsWhilePaused = false;
+	FTSTicker::FDelegateHandle TickHandle;
 };

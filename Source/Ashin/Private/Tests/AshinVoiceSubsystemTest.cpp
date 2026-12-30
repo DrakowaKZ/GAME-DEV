@@ -1,7 +1,6 @@
 #include "Audio/AshinVoiceSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Misc/AutomationTest.h"
-#include "TimerManager.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -61,6 +60,14 @@ bool FAshinVoicePlayTest::RunTest(const FString& Parameters)
 
 	Voice->SkipLine();
 	TestTrue(TEXT("skip ends the line"), Voice->GetCurrentLine().IsNone());
+
+	Voice->PlayLine(Handle(Table, TEXT("first")));
+	Voice->AdvanceLine(100.f, /*bGamePaused=*/true);
+	TestEqual(TEXT("a line started in play waits during a pause"), Voice->GetCurrentLine(), FName(TEXT("first")));
+	Voice->AdvanceLine(1.f, /*bGamePaused=*/false);
+	TestEqual(TEXT("and goes on afterwards"), Voice->GetCurrentLine(), FName(TEXT("first")));
+	Voice->AdvanceLine(1.f, /*bGamePaused=*/false);
+	TestTrue(TEXT("and ends when its time is up"), Voice->GetCurrentLine().IsNone());
 	return true;
 }
 

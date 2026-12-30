@@ -3,9 +3,9 @@
 #include "AshinLog.h"
 #include "Components/AudioComponent.h"
 #include "Engine/GameInstance.h"
+#include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
-#include "TimerManager.h"
 
 namespace AshinVoice
 {
@@ -31,17 +31,22 @@ bool UAshinVoiceSubsystem::PlayLine(const FDataTableRowHandle& Line)
 
 	ClearLine();
 	CurrentLine = Line.RowName;
-
-	float Seconds = ReadingSeconds(Row->Text.ToString().Len());
+	bRunsWhilePaused = IsGamePaused();
+	SecondsLeft = ReadingSeconds(Row->Text.ToString().Len());
 	if (Row->Sound)
 	{
-		Seconds = Row->Sound->GetDuration();
+		SecondsLeft = Row->Sound->GetDuration();
 		if (VoiceVolume > 0.f)
 		{
-			Voice = UGameplayStatics::SpawnSound2D(GetGameInstance(), Row->Sound, VoiceVolume);
+			Voice = UGameplayStatics::CreateSound2D(GetGameInstance(), Row->Sound, VoiceVolume);
+			if (Voice)
+			{
+				// Only interface sounds are heard while the game is paused.
+				Voice->bIsUISound = bRunsWhilePaused;
+				Voice->Play();
+			}
 		}
 	}
-	GetGameInstance()->GetTimerManager().SetTimer(EndTimer, this, &UAshinVoiceSubsystem::SkipLine, Seconds, /*bLoop=*/false);
 
 	OnLineStarted.Broadcast(CurrentLine, *Row);
 	return true;
@@ -67,8 +72,42 @@ void UAshinVoiceSubsystem::SetVoiceVolume(float Volume)
 	SaveConfig();
 }
 
+void UAshinVoiceSubsystem::AdvanceLine(float DeltaSeconds, bool bGamePaused)
+{
+	if (CurrentLine.IsNone() || (bGamePaused && !bRunsWhilePaused))
+	{
+		return;
+	}
+
+	SecondsLeft -= DeltaSeconds;
+	if (SecondsLeft <= 0.f)
+	{
+		SkipLine();
+	}
+}
+
+bool UAshinVoiceSubsystem::Tick(float DeltaSeconds)
+{
+	AdvanceLine(DeltaSeconds, IsGamePaused());
+	return true;
+}
+
+bool UAshinVoiceSubsystem::IsGamePaused() const
+{
+	const UWorld* World = GetGameInstance()->GetWorld();
+	return World && World->IsPaused();
+}
+
+void UAshinVoiceSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+	// Not a game timer: those stop during a pause.
+	TickHandle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &UAshinVoiceSubsystem::Tick));
+}
+
 void UAshinVoiceSubsystem::Deinitialize()
 {
+	FTSTicker::GetCoreTicker().RemoveTicker(TickHandle);
 	ClearLine();
 	Super::Deinitialize();
 }
@@ -80,6 +119,5 @@ void UAshinVoiceSubsystem::ClearLine()
 		Voice->Stop();
 		Voice = nullptr;
 	}
-	GetGameInstance()->GetTimerManager().ClearTimer(EndTimer);
 	CurrentLine = NAME_None;
 }
