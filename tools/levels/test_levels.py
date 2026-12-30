@@ -117,6 +117,10 @@ class BlockoutPlanTest(unittest.TestCase):
         start = next(a for a in plan_scene(LAYOUT["scenes"][1])["actors"] if a["type"] == "start")
         self.assertEqual(start["at"], (200, 0, 95))
 
+    def test_backdrop_starts_behind_the_walkable_blocks(self):
+        box = next(b for b in self.plan["boxes"] if b["label"] == "Backdrop")
+        self.assertEqual(box["center"][1] + box["size"][1] / 2, -200)
+
     def test_every_tag_used_is_declared(self):
         declared = set()
         folder = os.path.join(ROOT, "Config", "Tags")

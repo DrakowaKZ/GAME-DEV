@@ -8,6 +8,7 @@ CAPSULE_HALF = 90    # Ashin is 176 cm tall; spawn points sit at capsule centre 
 SPAWN_LIFT = 5       # keeps the capsule off the floor so that a teleport is never blocked
 BARRIER_HEIGHT = 250  # above the 180 cm jump: only the staff opens the way
 ARENA_HEIGHT = 400   # above the shelf, higher than a jump, so the hero cannot leap out of the fight
+BACKDROP = 50000     # plain behind the level, so the view below the horizon is not black
 WOLF_LEAD_IN = 200   # the route starts this far before the first stop
 NOT_BUILT = {"plank", "hazard"}  # scene I.03 needs its own actors
 
@@ -95,6 +96,8 @@ def plan_scene(scene):
     lowest = min(min(p["z"], p["z1"]) for p in scene["platforms"])
     bottom = lowest - FLOOR
     boxes = [dict(platform_box(p, bottom), label=f"Block_{p['id']}") for p in scene["platforms"]]
+    boxes.append({"label": "Backdrop", "center": (scene["length"] / 2, -(DEPTH + BACKDROP) / 2, bottom - 50),
+                  "size": (scene["length"] + BACKDROP, BACKDROP, 100), "pitch": 0.0})
 
     actors, skipped = [], []
     if not any(p["kind"] == "start" for p in scene["points"]):
