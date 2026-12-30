@@ -1,0 +1,313 @@
+{
+ "schema": 1,
+ "units": "cm",
+ "status": "draft: calculated only, never run in Unreal",
+ "spec": "1.4",
+ "axes": "X along the level, Z up, local to the scene; origin_x/origin_z place the scene in the act",
+ "metrics": {"source": "hero movement plan, 2026-12-30", "walk": 220, "run": 520, "jump_hold": 180, "jump_tap": 95, "apex_time": 0.42, "fall_factor": 1.6, "coyote": 0.1, "coyote_assist": 0.18, "margin": 0.85, "step_max": 45, "tap_max": 70, "hold_max": 150, "climb": [200, 320], "runway": 300, "impossible": 600, "hero_height": 176, "camera_ahead": 590},
+ "scenes": [
+  {
+   "id": "act1.scene01",
+   "map": "L_Act1_01",
+   "spec_minutes": 6,
+   "length": 7200,
+   "platforms": [
+    {"id": "camp", "x0": 0, "x1": 1800, "z": 0, "z1": 0, "thickness": null, "kind": "ground"},
+    {"id": "stone", "x0": 1800, "x1": 2400, "z": 60, "z1": 60, "thickness": null, "kind": "ground"},
+    {"id": "hollow", "x0": 2400, "x1": 2660, "z": 0, "z1": 110, "thickness": null, "kind": "ground"},
+    {"id": "path", "x0": 2660, "x1": 7200, "z": 110, "z1": 110, "thickness": null, "kind": "ground"},
+    {"id": "wolf_shelf", "x0": 6300, "x1": 6800, "z": 460, "z1": 460, "thickness": 50, "kind": "scenery"}
+   ],
+   "links": [
+    {"a": "camp", "b": "stone", "how": "tap", "role": "main"},
+    {"a": "stone", "b": "path", "how": "run_jump", "role": "main", "needs_hold": true},
+    {"a": "stone", "b": "hollow", "how": "drop", "role": "bypass"},
+    {"a": "hollow", "b": "path", "how": "walk", "role": "bypass"}
+   ],
+   "combat": [],
+   "points": [
+    {"kind": "start", "x": 300, "on": "camp"},
+    {"kind": "learn", "x": 1600, "on": "camp"},
+    {"kind": "learn", "x": 2300, "on": "stone"},
+    {"kind": "item", "x": 3500, "on": "path", "task": "act1.scene01.staff", "fact": "act1.item.staff"},
+    {"kind": "task", "x": 4600, "on": "path", "task": "act1.scene01.barrier", "fact": "act1.task.rubble_barrier"},
+    {"kind": "cp", "x": 6000, "on": "path", "id": "act1.cp1"},
+    {"kind": "wolf", "x": 6500, "on": "wolf_shelf"}
+   ],
+   "group_route": [],
+   "origin_x": 0,
+   "origin_z": 0
+  },
+  {
+   "id": "act1.scene02",
+   "map": "L_Act1_02",
+   "spec_minutes": 8,
+   "length": 8400,
+   "platforms": [
+    {"id": "damp", "x0": 0, "x1": 2800, "z": 0, "z1": 0, "thickness": null, "kind": "ground"},
+    {"id": "boulder", "x0": 2800, "x1": 3000, "z": 120, "z1": 120, "thickness": null, "kind": "ground"},
+    {"id": "slab", "x0": 3000, "x1": 4300, "z": 0, "z1": 0, "thickness": null, "kind": "ground"},
+    {"id": "upper1", "x0": 3110, "x1": 3400, "z": 240, "z1": 240, "thickness": 40, "kind": "risky"},
+    {"id": "upper2", "x0": 3500, "x1": 3800, "z": 350, "z1": 350, "thickness": 40, "kind": "risky"},
+    {"id": "pocket", "x0": 3900, "x1": 4150, "z": 260, "z1": 260, "thickness": 40, "kind": "safe"},
+    {"id": "ledge", "x0": 4300, "x1": 4900, "z": 90, "z1": 90, "thickness": null, "kind": "ground"},
+    {"id": "wolf_stone", "x0": 4900, "x1": 5050, "z": 200, "z1": 200, "thickness": null, "kind": "ground"},
+    {"id": "shelf", "x0": 5200, "x1": 6400, "z": 90, "z1": 90, "thickness": 50, "kind": "ground"},
+    {"id": "low", "x0": 5050, "x1": 6400, "z": -160, "z1": -160, "thickness": null, "kind": "ground"},
+    {"id": "rise", "x0": 6400, "x1": 6850, "z": -160, "z1": 90, "thickness": null, "kind": "ground"},
+    {"id": "bank", "x0": 6850, "x1": 8400, "z": 90, "z1": 90, "thickness": null, "kind": "ground"}
+   ],
+   "links": [
+    {"a": "damp", "b": "boulder", "how": "jump", "role": "main"},
+    {"a": "boulder", "b": "slab", "how": "drop", "role": "main"},
+    {"a": "slab", "b": "boulder", "how": "jump", "role": "return"},
+    {"a": "boulder", "b": "upper1", "how": "jump", "role": "risky"},
+    {"a": "upper1", "b": "upper2", "how": "jump", "role": "risky"},
+    {"a": "upper2", "b": "pocket", "how": "jump", "role": "risky"},
+    {"a": "upper1", "b": "slab", "how": "drop", "role": "return"},
+    {"a": "upper2", "b": "slab", "how": "drop", "role": "return"},
+    {"a": "pocket", "b": "slab", "how": "drop", "role": "return"},
+    {"a": "slab", "b": "ledge", "how": "jump", "role": "main"},
+    {"a": "ledge", "b": "wolf_stone", "how": "jump", "role": "main"},
+    {"a": "wolf_stone", "b": "shelf", "how": "jump", "role": "main"},
+    {"a": "wolf_stone", "b": "low", "how": "drop", "role": "bypass"},
+    {"a": "low", "b": "rise", "how": "walk", "role": "bypass"},
+    {"a": "shelf", "b": "rise", "how": "drop", "role": "main"},
+    {"a": "rise", "b": "bank", "how": "walk", "role": "main"}
+   ],
+   "combat": [
+    {"id": "act1.scene02.runner", "x0": 5200, "x1": 6400, "on": "shelf", "enemy_x": 5900, "safe_on": "wolf_stone", "frame": 1200}
+   ],
+   "points": [
+    {"kind": "wolf", "x": 900, "on": "damp"},
+    {"kind": "task", "x": 1200, "on": "damp", "task": "act1.scene02.track"},
+    {"kind": "note", "x": 2200, "on": "damp"},
+    {"kind": "note", "x": 2900, "on": "boulder"},
+    {"kind": "note", "x": 3650, "on": "upper2"},
+    {"kind": "safe", "x": 4020, "on": "pocket"},
+    {"kind": "wolf", "x": 4970, "on": "wolf_stone"},
+    {"kind": "enemy", "x": 5900, "on": "shelf"},
+    {"kind": "note", "x": 5700, "on": "low"},
+    {"kind": "cp", "x": 7700, "on": "bank", "id": "act1.cp2"}
+   ],
+   "group_route": [],
+   "origin_x": 7200,
+   "origin_z": 110
+  },
+  {
+   "id": "act1.scene03",
+   "map": "L_Act1_03",
+   "spec_minutes": 9,
+   "length": 8400,
+   "platforms": [
+    {"id": "shore", "x0": 0, "x1": 3300, "z": 0, "z1": 0, "thickness": null, "kind": "ground"},
+    {"id": "step", "x0": 1400, "x1": 1600, "z": 120, "z1": 120, "thickness": null, "kind": "ground"},
+    {"id": "high_bank", "x0": 1700, "x1": 2900, "z": 240, "z1": 240, "thickness": 40, "kind": "ground"},
+    {"id": "plank_deep", "x0": 2900, "x1": 3200, "z": 240, "z1": 240, "thickness": 20, "kind": "plank"},
+    {"id": "plank_shoal", "x0": 3300, "x1": 3600, "z": 0, "z1": 0, "thickness": 20, "kind": "plank"},
+    {"id": "middle", "x0": 3900, "x1": 4150, "z": 30, "z1": 30, "thickness": null, "kind": "ground"},
+    {"id": "water", "x0": 3300, "x1": 4270, "z": -150, "z1": -150, "thickness": null, "kind": "hazard"},
+    {"id": "far", "x0": 4270, "x1": 8400, "z": 120, "z1": 120, "thickness": null, "kind": "ground"}
+   ],
+   "links": [
+    {"a": "shore", "b": "step", "how": "jump", "role": "main"},
+    {"a": "step", "b": "shore", "how": "drop", "role": "main"},
+    {"a": "step", "b": "high_bank", "how": "jump", "role": "main"},
+    {"a": "high_bank", "b": "shore", "how": "drop", "role": "return"},
+    {"a": "high_bank", "b": "plank_deep", "how": "walk", "role": "wrong"},
+    {"a": "plank_deep", "b": "middle", "how": "impossible", "role": "wrong"},
+    {"a": "shore", "b": "middle", "how": "impossible", "role": "wrong"},
+    {"a": "plank_deep", "b": "shore", "how": "drop", "role": "return"},
+    {"a": "shore", "b": "plank_shoal", "how": "walk", "role": "main"},
+    {"a": "plank_shoal", "b": "middle", "how": "run_jump", "role": "main", "runway": 3600},
+    {"a": "middle", "b": "far", "how": "jump", "role": "main"},
+    {"a": "water", "b": "shore", "how": "respawn", "role": "return"}
+   ],
+   "combat": [
+    {"id": "act1.scene03.sentinel", "x0": 5600, "x1": 6700, "on": "far", "enemy_x": 6250, "safe_on": "far", "frame": 1100}
+   ],
+   "points": [
+    {"kind": "item", "x": 800, "on": "shore"},
+    {"kind": "wrong", "x": 3050, "on": "plank_deep"},
+    {"kind": "task", "x": 3450, "on": "plank_shoal", "task": "act1.scene03.plank"},
+    {"kind": "note", "x": 4020, "on": "middle"},
+    {"kind": "note", "x": 4450, "on": "far"},
+    {"kind": "learn", "x": 5000, "on": "far", "task": "act1.scene03.roll"},
+    {"kind": "enemy", "x": 6250, "on": "far"},
+    {"kind": "wolf", "x": 7900, "on": "far"}
+   ],
+   "group_route": [],
+   "origin_x": 15600,
+   "origin_z": 200
+  },
+  {
+   "id": "act1.scene04",
+   "map": "L_Act1_04",
+   "spec_minutes": 8,
+   "length": 6000,
+   "platforms": [
+    {"id": "yard", "x0": 0, "x1": 1400, "z": 0, "z1": 0, "thickness": null, "kind": "ground"},
+    {"id": "yard_up", "x0": 1400, "x1": 1600, "z": 0, "z1": 40, "thickness": null, "kind": "ground"},
+    {"id": "hearth", "x0": 1600, "x1": 6000, "z": 40, "z1": 40, "thickness": null, "kind": "ground"}
+   ],
+   "links": [
+    {"a": "yard", "b": "yard_up", "how": "walk", "role": "main"},
+    {"a": "yard_up", "b": "hearth", "how": "walk", "role": "main"}
+   ],
+   "combat": [],
+   "points": [
+    {"kind": "people", "x": 2000, "on": "hearth"},
+    {"kind": "task", "x": 2600, "on": "hearth", "task": "act1.scene04.two_tales"},
+    {"kind": "item", "x": 3300, "on": "hearth", "task": "act1.scene04.sling"},
+    {"kind": "task", "x": 3800, "on": "hearth", "task": "act1.scene04.shield"},
+    {"kind": "cp", "x": 4600, "on": "hearth", "id": "act1.cp3"},
+    {"kind": "wolf", "x": 5400, "on": "hearth"}
+   ],
+   "group_route": [],
+   "origin_x": 24000,
+   "origin_z": 320
+  },
+  {
+   "id": "act1.scene05",
+   "map": "L_Act1_05",
+   "spec_minutes": 10,
+   "length": 9200,
+   "platforms": [
+    {"id": "foot", "x0": 0, "x1": 1400, "z": 0, "z1": 0, "thickness": null, "kind": "ground"},
+    {"id": "shelf", "x0": 1400, "x1": 2400, "z": 220, "z1": 220, "thickness": null, "kind": "ground"},
+    {"id": "wind", "x0": 2400, "x1": 5400, "z": 440, "z1": 440, "thickness": null, "kind": "ground"},
+    {"id": "cover", "x0": 4000, "x1": 4100, "z": 560, "z1": 560, "thickness": null, "kind": "ground"},
+    {"id": "overlook", "x0": 5400, "x1": 6800, "z": 660, "z1": 660, "thickness": null, "kind": "ground"},
+    {"id": "gully", "x0": 6800, "x1": 7660, "z": 440, "z1": 440, "thickness": null, "kind": "ground"},
+    {"id": "s1", "x0": 6920, "x1": 7170, "z": 720, "z1": 720, "thickness": 40, "kind": "ground"},
+    {"id": "s2", "x0": 7290, "x1": 7540, "z": 780, "z1": 780, "thickness": 40, "kind": "ground"},
+    {"id": "tree", "x0": 7660, "x1": 9200, "z": 820, "z1": 820, "thickness": null, "kind": "ground"},
+    {"id": "ridge", "x0": 2800, "x1": 5000, "z": 940, "z1": 940, "thickness": 50, "kind": "scenery"}
+   ],
+   "links": [
+    {"a": "foot", "b": "shelf", "how": "climb", "role": "main"},
+    {"a": "shelf", "b": "wind", "how": "climb", "role": "main"},
+    {"a": "wind", "b": "cover", "how": "jump", "role": "main"},
+    {"a": "cover", "b": "wind", "how": "drop", "role": "main"},
+    {"a": "wind", "b": "overlook", "how": "climb", "role": "main"},
+    {"a": "overlook", "b": "s1", "how": "jump", "role": "main"},
+    {"a": "s1", "b": "s2", "how": "jump", "role": "main"},
+    {"a": "s2", "b": "tree", "how": "jump", "role": "main"},
+    {"a": "overlook", "b": "gully", "how": "drop", "role": "return"},
+    {"a": "gully", "b": "overlook", "how": "climb", "role": "return"}
+   ],
+   "combat": [
+    {"id": "act1.scene05.whirl", "x0": 3700, "x1": 5200, "on": "wind", "enemy_x": 4620, "safe_on": "wind", "frame": 1500}
+   ],
+   "points": [
+    {"kind": "learn", "x": 1300, "on": "foot"},
+    {"kind": "learn", "x": 2250, "on": "shelf"},
+    {"kind": "wolf", "x": 3300, "on": "ridge"},
+    {"kind": "safe", "x": 4050, "on": "cover"},
+    {"kind": "enemy", "x": 4620, "on": "wind"},
+    {"kind": "task", "x": 5900, "on": "overlook", "task": "act1.scene05.landmarks"},
+    {"kind": "vision", "x": 6400, "on": "overlook", "task": "act1.scene05.vision"},
+    {"kind": "note", "x": 7200, "on": "gully"},
+    {"kind": "cp", "x": 8600, "on": "tree", "id": "act1.cp4"}
+   ],
+   "group_route": [],
+   "origin_x": 30000,
+   "origin_z": 360
+  },
+  {
+   "id": "act1.scene06",
+   "map": "L_Act1_06",
+   "spec_minutes": 8,
+   "length": 6400,
+   "platforms": [
+    {"id": "ground", "x0": 0, "x1": 4000, "z": 0, "z1": 0, "thickness": null, "kind": "ground"},
+    {"id": "d1", "x0": 4000, "x1": 4500, "z": -220, "z1": -220, "thickness": null, "kind": "ground"},
+    {"id": "d2", "x0": 4500, "x1": 5200, "z": -440, "z1": -440, "thickness": null, "kind": "ground"},
+    {"id": "side", "x0": 5290, "x1": 5540, "z": -360, "z1": -360, "thickness": 40, "kind": "secret"},
+    {"id": "d3", "x0": 5200, "x1": 6000, "z": -660, "z1": -660, "thickness": null, "kind": "ground"},
+    {"id": "foot", "x0": 6000, "x1": 6400, "z": -820, "z1": -820, "thickness": null, "kind": "ground"}
+   ],
+   "links": [
+    {"a": "ground", "b": "d1", "how": "drop", "role": "main"},
+    {"a": "d1", "b": "d2", "how": "drop", "role": "main"},
+    {"a": "d2", "b": "d3", "how": "drop", "role": "main"},
+    {"a": "d3", "b": "foot", "how": "drop", "role": "main"},
+    {"a": "d2", "b": "side", "how": "jump", "role": "secret"},
+    {"a": "side", "b": "d3", "how": "drop", "role": "return"},
+    {"a": "d1", "b": "ground", "how": "climb", "role": "return"},
+    {"a": "d2", "b": "d1", "how": "climb", "role": "return"},
+    {"a": "d3", "b": "d2", "how": "climb", "role": "return"}
+   ],
+   "combat": [],
+   "points": [
+    {"kind": "people", "x": 500, "on": "ground"},
+    {"kind": "note", "x": 1000, "on": "ground"},
+    {"kind": "task", "x": 2000, "on": "ground", "task": "act1.scene06.high_mark"},
+    {"kind": "cp", "x": 2900, "on": "ground", "id": "act1.cp5"},
+    {"kind": "wolf", "x": 3600, "on": "ground"},
+    {"kind": "learn", "x": 4850, "on": "d2", "task": "act1.scene06.echo"},
+    {"kind": "secret", "x": 5420, "on": "side"}
+   ],
+   "group_route": [],
+   "jump_mark": {"z": 160, "takeoff_x0": 1940, "takeoff_x1": 2040, "x0": 2060, "x1": 2240, "on": "ground"},
+   "origin_x": 39200,
+   "origin_z": 1180
+  },
+  {
+   "id": "act1.scene07",
+   "map": "L_Act1_07",
+   "spec_minutes": 13,
+   "length": 11400,
+   "platforms": [
+    {"id": "fork", "x0": 0, "x1": 3000, "z": 0, "z1": 0, "thickness": null, "kind": "ground"},
+    {"id": "r1", "x0": 3000, "x1": 3400, "z": 0, "z1": 40, "thickness": null, "kind": "ground"},
+    {"id": "arch", "x0": 3400, "x1": 10000, "z": 40, "z1": 40, "thickness": null, "kind": "ground"},
+    {"id": "r2", "x0": 10000, "x1": 10400, "z": 40, "z1": 80, "thickness": null, "kind": "ground"},
+    {"id": "spring", "x0": 10400, "x1": 11400, "z": 80, "z1": 80, "thickness": null, "kind": "ground"}
+   ],
+   "links": [
+    {"a": "fork", "b": "r1", "how": "walk", "role": "main"},
+    {"a": "r1", "b": "arch", "how": "walk", "role": "main"},
+    {"a": "arch", "b": "r2", "how": "walk", "role": "main"},
+    {"a": "r2", "b": "spring", "how": "walk", "role": "main"}
+   ],
+   "combat": [
+    {"id": "act1.scene07.guardian", "x0": 5200, "x1": 6900, "on": "arch", "enemy_x": 6400, "safe_on": "arch", "frame": 1700, "niche": [5320, 5480]}
+   ],
+   "points": [
+    {"kind": "people", "x": 1400, "on": "fork"},
+    {"kind": "sign", "x": 2400, "on": "fork", "task": "act1.scene07.sign1", "view_x": 1700},
+    {"kind": "sign", "x": 4300, "on": "arch", "task": "act1.scene07.sign2", "view_x": 3600},
+    {"kind": "safe", "x": 4750, "on": "arch"},
+    {"kind": "safe", "x": 5400, "on": "arch"},
+    {"kind": "enemy", "x": 6400, "on": "arch"},
+    {"kind": "sign", "x": 8400, "on": "arch", "task": "act1.scene07.sign3", "view_x": 7700},
+    {"kind": "cp", "x": 10900, "on": "spring", "id": "act1.cp6"}
+   ],
+   "group_route": ["fork", "r1", "arch", "r2", "spring"],
+   "group_stops": [1400, 2800, 4700, 8200, 10800],
+   "origin_x": 45600,
+   "origin_z": 360
+  },
+  {
+   "id": "act1.scene08",
+   "map": "L_Act1_08",
+   "spec_minutes": 5,
+   "length": 4000,
+   "platforms": [
+    {"id": "spring", "x0": 0, "x1": 4000, "z": 0, "z1": 0, "thickness": null, "kind": "ground"}
+   ],
+   "links": [],
+   "combat": [],
+   "points": [
+    {"kind": "people", "x": 800, "on": "spring"},
+    {"kind": "task", "x": 1600, "on": "spring", "task": "act1.scene08.scheme"},
+    {"kind": "vision", "x": 2400, "on": "spring", "task": "act1.scene08.vision"},
+    {"kind": "cp", "x": 3400, "on": "spring", "id": "act1.cp7"}
+   ],
+   "group_route": [],
+   "origin_x": 57000,
+   "origin_z": 440
+  }
+ ]
+}
