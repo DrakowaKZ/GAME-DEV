@@ -244,4 +244,67 @@ bool FAshinContactJumpTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAshinSentinelCycleTest, "Ashin.Combat.Enemy.FlintSentinelCycle", AshinCombatEnemyTest::Flags)
+
+bool FAshinSentinelCycleTest::RunTest(const FString& Parameters)
+{
+	using namespace AshinCombatEnemyTest;
+	FAshinEnemyBrain Brain(FAshinEnemyTuning::FlintSentinel());
+	const FAshinEnemySenses Senses = HeroInSight();
+
+	TimeUntil(Brain, EAshinEnemyState::Telegraph, Senses);
+	TestTrue(TEXT("0.9 s of preparation"), IsNear(TimeUntil(Brain, EAshinEnemyState::Attack, Senses), 0.9f));
+	TestTrue(TEXT("0.35 s of lunge"), IsNear(TimeUntil(Brain, EAshinEnemyState::Vulnerable, Senses), 0.35f));
+	TestTrue(TEXT("open for 1.6 s after a miss"), IsNear(TimeUntil(Brain, EAshinEnemyState::Telegraph, Senses), 1.6f));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAshinSentinelPlateTest, "Ashin.Combat.Enemy.FlintSentinelPlateCoversTheFront", AshinCombatEnemyTest::Flags)
+
+bool FAshinSentinelPlateTest::RunTest(const FString& Parameters)
+{
+	using namespace AshinCombatEnemyTest;
+	FAshinEnemyBrain Brain(FAshinEnemyTuning::FlintSentinel());
+	const FAshinEnemySenses Senses = HeroInSight();
+
+	TimeUntil(Brain, EAshinEnemyState::Telegraph, Senses);
+	TestEqual(TEXT("closed from behind too while preparing"), Brain.ReceiveHit(EAshinWeapon::Staff, /*bFromFront=*/false), EAshinHitResult::Blocked);
+	TimeUntil(Brain, EAshinEnemyState::Vulnerable, Senses);
+	TestEqual(TEXT("open window: the plate stops a front hit"), Brain.ReceiveHit(EAshinWeapon::Staff, true), EAshinHitResult::Blocked);
+	TestEqual(TEXT("blocked hit costs nothing"), Brain.GetStamina(), 3);
+	TestEqual(TEXT("first from behind"), Brain.ReceiveHit(EAshinWeapon::Staff, false), EAshinHitResult::Damaged);
+	TestEqual(TEXT("second"), Brain.ReceiveHit(EAshinWeapon::Staff, false), EAshinHitResult::Damaged);
+	TestEqual(TEXT("third defeats"), Brain.ReceiveHit(EAshinWeapon::Staff, false), EAshinHitResult::Defeated);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAshinRunnerHasNoPlateTest, "Ashin.Combat.Enemy.RubbleRunnerIsOpenFromTheFront", AshinCombatEnemyTest::Flags)
+
+bool FAshinRunnerHasNoPlateTest::RunTest(const FString& Parameters)
+{
+	using namespace AshinCombatEnemyTest;
+	FAshinEnemyBrain Brain;
+	TimeUntil(Brain, EAshinEnemyState::Attack, HeroInSight());
+	Brain.NotifyAttackLanded();
+	TestTrue(TEXT("opens even after it touched the hero"), TimeUntil(Brain, EAshinEnemyState::Vulnerable, HeroInSight()) > 0.0f);
+	TestEqual(TEXT("front hit counts"), Brain.ReceiveHit(EAshinWeapon::Staff, true), EAshinHitResult::Damaged);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAshinSentinelMissTest, "Ashin.Combat.Enemy.FlintSentinelOpensOnlyAfterAMiss", AshinCombatEnemyTest::Flags)
+
+bool FAshinSentinelMissTest::RunTest(const FString& Parameters)
+{
+	using namespace AshinCombatEnemyTest;
+	FAshinEnemyBrain Brain(FAshinEnemyTuning::FlintSentinel());
+	const FAshinEnemySenses Senses = HeroInSight();
+
+	TimeUntil(Brain, EAshinEnemyState::Attack, Senses);
+	Brain.NotifyAttackLanded();
+	TestTrue(TEXT("lunge hit: goes straight to the next preparation"), IsNear(TimeUntil(Brain, EAshinEnemyState::Telegraph, Senses), 0.35f));
+	TimeUntil(Brain, EAshinEnemyState::Attack, Senses);
+	TestTrue(TEXT("the next miss opens it"), IsNear(TimeUntil(Brain, EAshinEnemyState::Vulnerable, Senses), 0.35f));
+	return true;
+}
+
 #endif

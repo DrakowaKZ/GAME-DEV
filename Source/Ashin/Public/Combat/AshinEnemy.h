@@ -9,8 +9,8 @@
 
 class UAshinCombatComponent;
 class UCapsuleComponent;
+class UPoseableMeshComponent;
 class USkeletalMesh;
-class USkeletalMeshComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAshinOnEnemyStateChanged, EAshinEnemyState, NewState);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAshinOnEnemyDefeated);
@@ -63,6 +63,12 @@ protected:
 
 	const FAshinEnemyBrain& GetBrain() const { return Brain; }
 
+	/** Turns the model towards the attack and tilts it around the centre of the body. */
+	void PoseAroundCentre(float Pitch);
+
+	/** Turns the model towards the attack, tilts it around the feet and squashes it down to the floor. */
+	void PoseAroundFeet(float Pitch, float HeightScale = 1.0f);
+
 	/** Distance covered by the current charge. */
 	float GetChargeTravel() const;
 
@@ -73,11 +79,16 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ashin|Combat")
 	TObjectPtr<USceneComponent> Pose;
 
+	/** Posed from code. Becomes a USkeletalMeshComponent when real animations exist. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ashin|Combat")
-	TObjectPtr<USkeletalMeshComponent> Mesh;
+	TObjectPtr<UPoseableMeshComponent> Mesh;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Ashin|Combat")
 	FAshinEnemyTuning Tuning;
+
+	/** Height left of the pile of stones after the defeat. */
+	UPROPERTY(EditDefaultsOnly, Category = "Ashin|Combat", meta = (ClampMin = 0.05, ClampMax = 1))
+	float DefeatedHeightScale = 0.25f;
 
 	/** Imported model. Soft, because imported art is not in the repository. */
 	UPROPERTY(EditDefaultsOnly, Category = "Ashin|Combat")
@@ -85,6 +96,7 @@ protected:
 
 private:
 	bool IsOnScreen() const;
+	bool IsHeroInFront() const;
 	FAshinEnemySenses BuildSenses() const;
 	void PlaceOnFloor();
 	void MoveCharge(float Alpha);

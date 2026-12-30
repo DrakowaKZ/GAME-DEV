@@ -22,6 +22,7 @@ struct FAshinEnemySenses
  *   Telegraph -> Attack      preparation finished
  *   Attack -> Recovery       attack finished
  *   Recovery -> Vulnerable   pause finished
+ *   Recovery -> Idle         pause finished, the attack hurt the hero and the enemy opens only after a miss
  *   Vulnerable -> Idle       open window finished
  *   Vulnerable -> Defeated   last hit
  * At most one transition per Tick, so every state is seen even on a slow frame.
@@ -34,8 +35,11 @@ public:
 	/** Advances the state by game time. */
 	void Tick(float DeltaSeconds, const FAshinEnemySenses& Senses);
 
-	/** Applies one strike and reports what it did. */
-	EAshinHitResult ReceiveHit(EAshinWeapon Weapon);
+	/** Applies one strike and reports what it did. bFromFront: the striker stands on the side the enemy faces. */
+	EAshinHitResult ReceiveHit(EAshinWeapon Weapon, bool bFromFront = false);
+
+	/** The current attack hurt the hero. A roll through it is a miss. */
+	void NotifyAttackLanded() { bAttackLanded = true; }
 
 	/** Back to waiting with full stamina: the hero was defeated or left the encounter. */
 	void Reset();
@@ -64,4 +68,5 @@ private:
 	int32 Stamina = 0;
 	int32 AttackDirection = 1;
 	int32 AttackId = 0;
+	bool bAttackLanded = false;
 };

@@ -1,4 +1,5 @@
 #include "Combat/AshinHeroHealth.h"
+#include "Combat/AshinRollGuard.h"
 #include "Combat/AshinStaffAttack.h"
 #include "Misc/AutomationTest.h"
 
@@ -126,6 +127,38 @@ bool FAshinStaffCancelTest::RunTest(const FString& Parameters)
 	Staff.Tick(0.1f);
 	TestFalse(TEXT("no strike after a cancel"), Staff.IsActive());
 	TestTrue(TEXT("a new swing is available"), Staff.TryStart());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAshinRollWindowTest, "Ashin.Combat.Roll.ProtectsFrom007To024", AshinCombatHeroTest::Flags)
+
+bool FAshinRollWindowTest::RunTest(const FString& Parameters)
+{
+	const FAshinRollGuard Guard;
+	TestFalse(TEXT("0.06 s: hurts"), Guard.IsProtected(0.06f));
+	TestTrue(TEXT("0.07 s: protected"), Guard.IsProtected(0.07f));
+	TestTrue(TEXT("0.23 s: protected"), Guard.IsProtected(0.23f));
+	TestFalse(TEXT("0.24 s: hurts"), Guard.IsProtected(0.24f));
+	TestFalse(TEXT("not rolling: hurts"), Guard.IsProtected(FAshinRollGuard::NotRolling));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAshinRollAssistTest, "Ashin.Combat.Roll.AssistWaitsForTheRollToEnd", AshinCombatHeroTest::Flags)
+
+bool FAshinRollAssistTest::RunTest(const FString& Parameters)
+{
+	FAshinRollGuard Guard;
+	Guard.Update(0.10f, /*bAssist=*/true);
+	TestFalse(TEXT("switched during a roll: this roll keeps its window"), Guard.IsProtected(0.30f));
+	Guard.Update(FAshinRollGuard::NotRolling, true);
+	Guard.Update(0.10f, true);
+	TestFalse(TEXT("0.06 s: hurts"), Guard.IsProtected(0.06f));
+	TestTrue(TEXT("0.31 s: next roll has the longer window"), Guard.IsProtected(0.31f));
+	TestFalse(TEXT("0.32 s: hurts"), Guard.IsProtected(0.32f));
+	Guard.Update(0.10f, false);
+	TestTrue(TEXT("switched off during a roll: still long"), Guard.IsProtected(0.31f));
+	Guard.Update(FAshinRollGuard::NotRolling, false);
+	TestFalse(TEXT("then short again"), Guard.IsProtected(0.31f));
 	return true;
 }
 

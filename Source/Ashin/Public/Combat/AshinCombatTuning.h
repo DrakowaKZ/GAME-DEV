@@ -44,6 +44,18 @@ struct ASHIN_API FAshinHeroCombatTuning
 	/** Half depth of the strike area. Keeps background scenery out of reach. Proposed, not in the spec. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Staff", meta = (ClampMin = 1))
 	float StaffHalfDepth = 60.0f;
+
+	/** A hit misses Ashin from this moment of a roll. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Roll", meta = (ClampMin = 0))
+	float RollProtectionStart = 0.07f;
+
+	/** End of the protection; this moment itself is not protected. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Roll", meta = (ClampMin = 0))
+	float RollProtectionEnd = 0.24f;
+
+	/** End of the protection in assist mode. Spec gives the length, 0.25 s; keeping the start is proposed. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Roll", meta = (ClampMin = 0))
+	float AssistRollProtectionEnd = 0.32f;
 };
 
 /** Numbers of one ordinary enemy. Defaults are the Rubble Runner's. */
@@ -79,4 +91,15 @@ struct ASHIN_API FAshinEnemyTuning
 	/** Length of the charge. Proposed, not in the spec. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Movement", meta = (ClampMin = 0))
 	float AttackDistance = 400.0f;
+
+	/** Hits from the side the enemy faces bounce off even while it is open. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Defence")
+	bool bFrontGuarded = false;
+
+	/** An attack that hurt the hero gives no open window. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Defence")
+	bool bOpensOnlyAfterMiss = false;
+
+	/** Flint Sentinel, spec section 2. Length and time of the lunge are proposed. */
+	static FAshinEnemyTuning FlintSentinel();
 };

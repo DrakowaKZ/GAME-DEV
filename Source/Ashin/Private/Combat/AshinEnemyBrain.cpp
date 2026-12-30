@@ -50,13 +50,21 @@ void FAshinEnemyBrain::Tick(float DeltaSeconds, const FAshinEnemySenses& Senses)
 	{
 	case EAshinEnemyState::Telegraph:
 		++AttackId;
+		bAttackLanded = false;
 		EnterState(EAshinEnemyState::Attack, Carried);
 		break;
 	case EAshinEnemyState::Attack:
 		EnterState(EAshinEnemyState::Recovery, Carried);
 		break;
 	case EAshinEnemyState::Recovery:
-		EnterState(EAshinEnemyState::Vulnerable, Carried);
+		if (Tuning.bOpensOnlyAfterMiss && bAttackLanded)
+		{
+			EnterState(EAshinEnemyState::Idle);
+		}
+		else
+		{
+			EnterState(EAshinEnemyState::Vulnerable, Carried);
+		}
 		break;
 	case EAshinEnemyState::Vulnerable:
 		EnterState(EAshinEnemyState::Idle);
@@ -66,13 +74,13 @@ void FAshinEnemyBrain::Tick(float DeltaSeconds, const FAshinEnemySenses& Senses)
 	}
 }
 
-EAshinHitResult FAshinEnemyBrain::ReceiveHit(EAshinWeapon /*Weapon*/)
+EAshinHitResult FAshinEnemyBrain::ReceiveHit(EAshinWeapon /*Weapon*/, bool bFromFront)
 {
 	if (State == EAshinEnemyState::Defeated)
 	{
 		return EAshinHitResult::Ignored;
 	}
-	if (State != EAshinEnemyState::Vulnerable)
+	if (State != EAshinEnemyState::Vulnerable || (Tuning.bFrontGuarded && bFromFront))
 	{
 		return EAshinHitResult::Blocked;
 	}

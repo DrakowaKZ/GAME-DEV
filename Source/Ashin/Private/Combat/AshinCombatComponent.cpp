@@ -17,6 +17,7 @@ void UAshinCombatComponent::BeginPlay()
 	// Tuning may be overridden in a Blueprint, so the logic is built from it here and not in the constructor.
 	Health = FAshinHeroHealth(Tuning);
 	Staff = FAshinStaffAttack(Tuning);
+	RollGuard = FAshinRollGuard(Tuning);
 	Super::BeginPlay();
 }
 
@@ -25,6 +26,7 @@ void UAshinCombatComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 	Health.Tick(DeltaTime);
 	Staff.Tick(DeltaTime);
+	RollGuard.Update(GetRollElapsed(), bAssist);
 	if (Staff.IsActive())
 	{
 		StrikeWithStaff();
@@ -33,7 +35,7 @@ void UAshinCombatComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 
 bool UAshinCombatComponent::TryStaffAttack()
 {
-	if (Health.IsDepleted() || !HasStaff() || !Staff.TryStart())
+	if (Health.IsDepleted() || GetRollElapsed() >= 0.0f || !HasStaff() || !Staff.TryStart())
 	{
 		return false;
 	}
@@ -43,7 +45,7 @@ bool UAshinCombatComponent::TryStaffAttack()
 
 bool UAshinCombatComponent::ReceiveAttack(float SourceX)
 {
-	if (!Health.TryDamage())
+	if (RollGuard.IsProtected(GetRollElapsed()) || !Health.TryDamage())
 	{
 		return false;
 	}
@@ -82,6 +84,11 @@ bool UAshinCombatComponent::HasStaff() const
 	const UGameInstance* GameInstance = World ? World->GetGameInstance() : nullptr;
 	const UAshinProgressSubsystem* Progress = GameInstance ? GameInstance->GetSubsystem<UAshinProgressSubsystem>() : nullptr;
 	return Progress && Progress->HasFact(FGameplayTag::RequestGameplayTag(FName(TEXT("act1.item.staff"))));
+}
+
+float UAshinCombatComponent::GetRollElapsed() const
+{
+	return RollElapsedSource.IsBound() ? RollElapsedSource.Execute() : FAshinRollGuard::NotRolling;
 }
 
 void UAshinCombatComponent::StrikeWithStaff()

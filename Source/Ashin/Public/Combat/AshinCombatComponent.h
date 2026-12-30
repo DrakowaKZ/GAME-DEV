@@ -4,10 +4,13 @@
 #include "Combat/AshinCombatTuning.h"
 #include "Combat/AshinCombatTypes.h"
 #include "Combat/AshinHeroHealth.h"
+#include "Combat/AshinRollGuard.h"
 #include "Combat/AshinStaffAttack.h"
 #include "Components/ActorComponent.h"
 #include "AshinCombatComponent.generated.h"
 
+/** Seconds since the current roll began, or a negative number when Ashin is not rolling. */
+DECLARE_DELEGATE_RetVal(float, FAshinRollElapsedSource);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FAshinOnHealthChanged, int32, Current, int32, Max);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAshinOnInCombatChanged, bool, bInCombat);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAshinOnStaffStarted);
@@ -18,6 +21,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAshinOnHeroDefeated);
 /**
  * Ashin's side of combat: health and the staff. Add it to the hero; the input handler calls TryStaffAttack.
  * Movement, UI, animation and sound listen to the events and are not referenced from here.
+ * The hero binds RollElapsedSource, so combat knows when a roll protects.
  * Time runs on the component tick, so a game pause stops every combat timer.
  */
 UCLASS(ClassGroup = (Ashin), meta = (BlueprintSpawnableComponent))
@@ -30,17 +34,28 @@ public:
 
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
-	/** Starts a staff swing, on the ground or in the air. Returns false when it cannot start now. */
+	/** Starts a staff swing, on the ground or in the air. Returns false when it cannot start now, also during a roll. */
 	UFUNCTION(BlueprintCallable, Category = "Ashin|Combat")
 	bool TryStaffAttack();
 
-	/** Takes one hit from an attack that came from SourceX. Returns false while Ashin is protected. */
+	/** Takes one hit from an attack that came from SourceX. Returns false while Ashin is protected, by an earlier hit or by a roll. */
 	UFUNCTION(BlueprintCallable, Category = "Ashin|Combat")
 	bool ReceiveAttack(float SourceX);
 
 	/** Restores all health and allows acting again. */
 	UFUNCTION(BlueprintCallable, Category = "Ashin|Combat")
 	void RefillHealth();
+
+	/** True during a staff swing. The hero must not start a roll then. */
+	UFUNCTION(BlueprintPure, Category = "Ashin|Combat")
+	bool IsAttacking() const { return Staff.IsRunning(); }
+
+	/** Longer roll protection, from the next roll on. Arenas have their own switch for the enemies. */
+	UFUNCTION(BlueprintCallable, Category = "Ashin|Combat")
+	void SetAssistMode(bool bInAssist) { bAssist = bInAssist; }
+
+	/** Bound by the hero to the movement. Unbound means Ashin never rolls. */
+	FAshinRollElapsedSource RollElapsedSource;
 
 	/** Numbers in use, for the movement and the animation that follow the combat events. */
 	const FAshinHeroCombatTuning& GetTuning() const { return Tuning; }
@@ -93,10 +108,13 @@ protected:
 	bool bStaffWithoutPickup = false;
 
 private:
+	float GetRollElapsed() const;
 	void StrikeWithStaff();
 	void BroadcastHealth();
 
 	FAshinHeroHealth Health;
 	FAshinStaffAttack Staff;
+	FAshinRollGuard RollGuard;
 	bool bInCombat = false;
+	bool bAssist = false;
 };

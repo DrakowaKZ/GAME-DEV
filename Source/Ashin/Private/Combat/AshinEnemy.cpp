@@ -4,7 +4,7 @@
 #include "Combat/AshinCombatComponent.h"
 #include "Combat/AshinPlaneContact.h"
 #include "Components/CapsuleComponent.h"
-#include "Components/SkeletalMeshComponent.h"
+#include "Components/PoseableMeshComponent.h"
 #include "Engine/HitResult.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
@@ -41,7 +41,7 @@ AAshinEnemy::AAshinEnemy()
 	Pose = CreateDefaultSubobject<USceneComponent>(TEXT("Pose"));
 	Pose->SetupAttachment(Body);
 
-	Mesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Mesh"));
+	Mesh = CreateDefaultSubobject<UPoseableMeshComponent>(TEXT("Mesh"));
 	Mesh->SetupAttachment(Pose);
 	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
@@ -54,7 +54,7 @@ void AAshinEnemy::BeginPlay()
 	Mesh->SetRelativeLocation(FVector(0.0f, 0.0f, -Body->GetScaledCapsuleHalfHeight() - FloorClearance));
 	if (USkeletalMesh* LoadedMesh = MeshAsset.LoadSynchronous())
 	{
-		Mesh->SetSkeletalMeshAsset(LoadedMesh);
+		Mesh->SetSkinnedAssetAndUpdate(LoadedMesh);
 	}
 	else
 	{
@@ -98,7 +98,7 @@ EAshinHitResult AAshinEnemy::ReceiveCombatHit_Implementation(EAshinWeapon Weapon
 	}
 
 	const EAshinEnemyState PreviousState = Brain.GetState();
-	const EAshinHitResult Result = Brain.ReceiveHit(Weapon);
+	const EAshinHitResult Result = Brain.ReceiveHit(Weapon, IsHeroInFront());
 	AnnounceState(PreviousState);
 	if (Result == EAshinHitResult::Defeated)
 	{
@@ -147,6 +147,20 @@ void AAshinEnemy::RemoveAsFinished()
 	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
+void AAshinEnemy::PoseAroundCentre(float Pitch)
+{
+	Pose->SetRelativeLocationAndRotation(FVector::ZeroVector, FRotator(Pitch, Brain.GetAttackDirection() < 0 ? 180.0f : 0.0f, 0.0f));
+	Pose->SetRelativeScale3D(FVector::OneVector);
+}
+
+void AAshinEnemy::PoseAroundFeet(float Pitch, float HeightScale)
+{
+	PoseAroundCentre(Pitch);
+	const FVector Feet(0.0f, 0.0f, -Body->GetScaledCapsuleHalfHeight());
+	Pose->SetRelativeScale3D(FVector(1.0f, 1.0f, HeightScale));
+	Pose->SetRelativeLocation(Feet - Pose->GetRelativeRotation().RotateVector(Feet * HeightScale));
+}
+
 float AAshinEnemy::GetChargeTravel() const
 {
 	return FMath::Abs(static_cast<float>(GetActorLocation().X) - ChargeStartX);
@@ -165,6 +179,12 @@ bool AAshinEnemy::IsOnScreen() const
 	Player->GetViewportSize(Width, Height);
 	return Player->ProjectWorldLocationToScreen(GetActorLocation(), Screen)
 		&& Screen.X >= 0.0 && Screen.X <= Width && Screen.Y >= 0.0 && Screen.Y <= Height;
+}
+
+bool AAshinEnemy::IsHeroInFront() const
+{
+	const UAshinCombatComponent* HeroCombat = Hero.Get();
+	return HeroCombat && (HeroCombat->GetOwner()->GetActorLocation().X - GetActorLocation().X) * Brain.GetAttackDirection() > 0.0;
 }
 
 FAshinEnemySenses AAshinEnemy::BuildSenses() const
@@ -219,7 +239,10 @@ void AAshinEnemy::MoveCharge(float Alpha)
 	if (AshinCombat::IsSweptContact(MakePlaneBody(*this), PreviousX, MakePlaneBody(*HeroCombat->GetOwner())))
 	{
 		ResolvedAttackId = Brain.GetAttackId();
-		HeroCombat->ReceiveAttack(PreviousX);
+		if (HeroCombat->ReceiveAttack(PreviousX))
+		{
+			Brain.NotifyAttackLanded();
+		}
 	}
 }
 

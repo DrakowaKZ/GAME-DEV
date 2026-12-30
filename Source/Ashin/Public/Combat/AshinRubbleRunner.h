@@ -19,8 +19,4 @@ protected:
 	/** How far it leans back before the charge. */
 	UPROPERTY(EditDefaultsOnly, Category = "Ashin|Combat")
 	float LeanBackDegrees = 25.0f;
-
-	/** Height left of the pile of rubble after the defeat. */
-	UPROPERTY(EditDefaultsOnly, Category = "Ashin|Combat", meta = (ClampMin = 0.05, ClampMax = 1))
-	float DefeatedHeightScale = 0.25f;
 };
