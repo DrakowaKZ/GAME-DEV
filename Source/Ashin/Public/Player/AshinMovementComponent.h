@@ -47,6 +47,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Ashin|Movement")
 	int32 GetFacing() const { return Facing; }
 
+	/** Turns the actor at once, so its forward vector is the gameplay direction. The visible turn is on the mesh. */
 	void SetFacing(int32 NewFacing);
 
 	/** Where the capsule last stood on the ground. */

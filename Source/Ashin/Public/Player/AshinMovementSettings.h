@@ -49,7 +49,7 @@ struct ASHIN_API FAshinMovementSettings
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Run", meta = (ClampMin = "0", ClampMax = "1"))
 	float AirControl = 0.6f;
 
-	/** Degrees per second of the visible turn. Facing for gameplay changes at once. */
+	/** Degrees per second of the visible turn of the mesh. The actor itself turns at once. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Run", meta = (ClampMin = "1"))
 	float TurnRate = 1080.f;
 

@@ -64,6 +64,7 @@ void AAshinCharacter::BeginPlay()
 		UE_LOG(LogAshin, Warning, TEXT("%s is missing, the hero is invisible. Run tools/import/import_act1.py."), *BodyMesh.ToString());
 	}
 
+	PlaceBody(GetAshinMovement()->GetFacing() > 0 ? 0.f : 180.f);
 	SideCamera->SetFieldOfView(CameraSettings.FieldOfView);
 	CameraRig.Snap(GetFeetLocation(), GetAshinMovement()->GetFacing(), CameraSettings);
 	PlaceCamera(CameraRig.GetCenter());
@@ -77,10 +78,16 @@ void AAshinCharacter::Tick(float DeltaTime)
 
 	// 0 to 180 passes through 90, so the hero turns facing the camera.
 	const float TargetYaw = Movement->GetFacing() > 0 ? 0.f : 180.f;
-	const float CurrentYaw = FMath::Abs(GetActorRotation().Yaw);
-	SetActorRotation(FRotator(0.f, FMath::FInterpConstantTo(CurrentYaw, TargetYaw, DeltaTime, Movement->GetSettings().TurnRate), 0.f));
+	PlaceBody(FMath::FInterpConstantTo(BodyYaw, TargetYaw, DeltaTime, Movement->GetSettings().TurnRate));
 
 	PlaceCamera(CameraRig.Tick(DeltaTime, GetFeetLocation(), Movement->GetFacing(), Movement->IsMovingOnGround(), CameraSettings));
+}
+
+void AAshinCharacter::PlaceBody(float WorldYaw)
+{
+	BodyYaw = WorldYaw;
+	const float ActorYaw = GetAshinMovement()->GetFacing() > 0 ? 0.f : 180.f;
+	GetMesh()->SetRelativeRotation(FRotator(0.f, BodyYaw - ActorYaw, 0.f));
 }
 
 void AAshinCharacter::PlaceCamera(const FVector& Center)
@@ -172,6 +179,7 @@ void AAshinCharacter::TeleportSucceeded(bool bIsATest)
 	UAshinMovementComponent* Movement = GetAshinMovement();
 	Movement->SetFacing(FMath::Abs(GetActorRotation().Yaw) > 90.f ? -1 : 1);
 	Movement->ResetMotion();
+	PlaceBody(Movement->GetFacing() > 0 ? 0.f : 180.f);
 	CameraRig.Snap(GetFeetLocation(), Movement->GetFacing(), CameraSettings);
 	PlaceCamera(CameraRig.GetCenter());
 }

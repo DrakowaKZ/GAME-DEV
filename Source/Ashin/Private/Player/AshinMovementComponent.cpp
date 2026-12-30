@@ -25,6 +25,7 @@ void UAshinMovementComponent::BeginPlay()
 	BrakingDecelerationWalking = Settings.BrakingDeceleration;
 	AirControl = Settings.AirControl;
 	LastGroundedLocation = GetActorLocation();
+	SetFacing(FMath::Abs(GetOwner()->GetActorRotation().Yaw) > 90.f ? -1 : 1);
 }
 
 void UAshinMovementComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -42,7 +43,7 @@ void UAshinMovementComponent::TickComponent(float DeltaTime, ELevelTick TickType
 	const int32 Direction = FMath::IsNearlyZero(Axis) ? 0 : (Axis > 0.f ? 1 : -1);
 	if (Direction != 0)
 	{
-		Facing = Direction;
+		SetFacing(Direction);
 		AddInputVector(FVector::XAxisVector * Axis);
 	}
 	MaxWalkSpeed = RunRamp.Tick(DeltaTime, Direction, bGrounded, Settings);
@@ -112,6 +113,7 @@ void UAshinMovementComponent::ApplyKnockback(FVector NewVelocity)
 void UAshinMovementComponent::SetFacing(int32 NewFacing)
 {
 	Facing = NewFacing < 0 ? -1 : 1;
+	GetOwner()->SetActorRotation(FRotator(0.f, Facing > 0 ? 0.f : 180.f, 0.f));
 }
 
 void UAshinMovementComponent::ResetMotion()

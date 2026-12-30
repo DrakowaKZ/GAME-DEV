@@ -51,6 +51,7 @@ private:
 	void OnInteract();
 	FVector GetFeetLocation() const;
 	void PlaceCamera(const FVector& Center);
+	void PlaceBody(float WorldYaw);
 
 	UPROPERTY(VisibleAnywhere, Category = "Ashin")
 	TObjectPtr<UCameraComponent> SideCamera;
@@ -63,4 +64,6 @@ private:
 	TSoftObjectPtr<USkeletalMesh> BodyMesh;
 
 	FAshinCameraRig CameraRig;
+	/** World yaw of the mesh, 0 along +X and 180 along -X. */
+	float BodyYaw = 0.f;
 };
