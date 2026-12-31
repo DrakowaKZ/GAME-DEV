@@ -60,6 +60,7 @@ private:
 	void OnRoll();
 	void OnStaff();
 	void OnPause();
+	void OnJournal();
 	UFUNCTION()
 	void OnHurt(int32 KnockbackDirection);
 	UFUNCTION()

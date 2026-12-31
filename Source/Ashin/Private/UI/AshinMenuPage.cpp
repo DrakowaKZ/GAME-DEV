@@ -5,6 +5,7 @@
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Components/Border.h"
 #include "Components/ButtonSlot.h"
+#include "Components/ScrollBox.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
@@ -15,6 +16,19 @@
 namespace AshinMenuLayout
 {
 	constexpr float PanelWidth = 960.0f;
+
+	/** Longer pages scroll to the focused button. The screen is 1080 units high, the panel adds its padding. */
+	constexpr float MaxContentHeight = 940.0f;
+
+	UTextBlock* MakeText(UWidgetTree& Tree, const FText& Text, float Size, bool bBold, const FLinearColor& Color)
+	{
+		UTextBlock* Block = Tree.ConstructWidget<UTextBlock>();
+		Block->SetText(Text);
+		Block->SetFont(AshinUiStyle::Font(Size, bBold));
+		Block->SetColorAndOpacity(FSlateColor(Color));
+		Block->SetAutoWrapText(true);
+		return Block;
+	}
 }
 
 void UAshinMenuButton::Setup(int32 InIndex)
@@ -48,14 +62,25 @@ void UAshinMenuPage::Setup(FAshinMenuContent InContent, int32 FocusedItem)
 	Width->AddChild(Panel);
 
 	UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>();
-	Panel->SetContent(Column);
+	USizeBox* Height = WidgetTree->ConstructWidget<USizeBox>();
+	Height->SetMaxDesiredHeight(AshinMenuLayout::MaxContentHeight);
+	Panel->SetContent(Height);
+	UScrollBox* Scroll = WidgetTree->ConstructWidget<UScrollBox>();
+	Scroll->SetScrollWhenFocusChanges(EScrollWhenFocusChanges::InstantScroll);
+	Height->AddChild(Scroll);
+	Scroll->AddChild(Column);
 
-	UTextBlock* Title = WidgetTree->ConstructWidget<UTextBlock>();
-	Title->SetText(Content.Title);
-	Title->SetFont(AshinUiStyle::Font(34.0f, /*bBold=*/true));
-	Title->SetColorAndOpacity(FSlateColor(AshinUiStyle::Ink()));
-	Title->SetAutoWrapText(true);
+	UTextBlock* Title = AshinMenuLayout::MakeText(*WidgetTree, Content.Title, 34.0f, /*bBold=*/true, AshinUiStyle::Ink());
 	Column->AddChildToVerticalBox(Title)->SetPadding(FMargin(0.0f, 0.0f, 0.0f, 20.0f));
+	if (!Content.Note.IsEmpty())
+	{
+		Column->AddChildToVerticalBox(AshinMenuLayout::MakeText(*WidgetTree, Content.Note, 20.0f, /*bBold=*/true, AshinUiStyle::Accent()));
+	}
+	if (!Content.Body.IsEmpty())
+	{
+		UTextBlock* Body = AshinMenuLayout::MakeText(*WidgetTree, Content.Body, 24.0f, /*bBold=*/false, AshinUiStyle::Ink());
+		Column->AddChildToVerticalBox(Body)->SetPadding(FMargin(0.0f, 8.0f, 0.0f, 20.0f));
+	}
 
 	for (int32 Index = 0; Index < Content.Items.Num(); ++Index)
 	{
@@ -87,6 +112,12 @@ UWidget* UAshinMenuPage::GetFocusTarget() const
 FReply UAshinMenuPage::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
 {
 	const FKey Key = InKeyEvent.GetKey();
+	if (Content.Close && Content.CloseKeys.Contains(Key) && !InKeyEvent.IsRepeat())
+	{
+		const TFunction<void()> Close = Content.Close;
+		Close();
+		return FReply::Handled();
+	}
 	const bool bBackKey = Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right || Key == EKeys::Gamepad_Special_Right;
 	if (bBackKey && Content.Back && !InKeyEvent.IsRepeat())
 	{

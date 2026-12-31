@@ -33,16 +33,21 @@ bool UAshinUiSubsystem::ShowMapBeforeAct(const FString& Act)
 	{
 		return false;
 	}
-	OpenMap(Act, /*bBeforeAct=*/true);
+	OpenMap(Act, /*bBeforeAct=*/true, [this, Act] { ConfirmAct(Act); });
 	return IsPageOpen();
 }
 
 void UAshinUiSubsystem::ShowMapFromBook(const FString& Act)
 {
-	OpenMap(Act, /*bBeforeAct=*/false);
+	OpenBookMap(Act, [this] { ClosePage(); });
 }
 
-void UAshinUiSubsystem::OpenMap(const FString& Act, bool bBeforeAct)
+void UAshinUiSubsystem::OpenBookMap(const FString& Act, TFunction<void()> Back)
+{
+	OpenMap(Act, /*bBeforeAct=*/false, MoveTemp(Back));
+}
+
+void UAshinUiSubsystem::OpenMap(const FString& Act, bool bBeforeAct, TFunction<void()> OnButton)
 {
 	APlayerController* Player = GetLocalPlayer()->GetPlayerController(nullptr);
 	if (!Player)
@@ -52,7 +57,7 @@ void UAshinUiSubsystem::OpenMap(const FString& Act, bool bBeforeAct)
 	}
 	UAshinActMapScreen* Map = CreateWidget<UAshinActMapScreen>(Player, UAshinActMapScreen::StaticClass());
 	Map->Setup(Act, bBeforeAct);
-	Map->OnClosed.AddUObject(this, &UAshinUiSubsystem::HandleMapClosed, Act, bBeforeAct);
+	Map->OnClosed.AddWeakLambda(this, MoveTemp(OnButton));
 	OpenPage(Map);
 }
 
@@ -113,13 +118,9 @@ void UAshinUiSubsystem::AttachHero(UAshinCombatComponent* InHero)
 	}
 }
 
-void UAshinUiSubsystem::HandleMapClosed(FString Act, bool bBeforeAct)
+void UAshinUiSubsystem::ConfirmAct(const FString& Act)
 {
 	ClosePage();
-	if (!bBeforeAct)
-	{
-		return;
-	}
 	if (UAshinProgressSubsystem* Progress = UGameInstance::GetSubsystem<UAshinProgressSubsystem>(GetLocalPlayer()->GetGameInstance()))
 	{
 		Progress->AddFact(MapFact(Act));

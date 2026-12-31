@@ -10,6 +10,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/PackageName.h"
+#include "UI/AshinJournalSubsystem.h"
 #include "UI/AshinUiSettings.h"
 #include "UI/AshinUiSubsystem.h"
 #include "UI/AshinUiText.h"
@@ -20,8 +21,9 @@ namespace AshinMenus
 	const TCHAR* const StartLevel = TEXT("/Engine/Maps/Entry");
 	const TCHAR* const StartOptions = TEXT("game=/Script/Ashin.AshinMenuGameMode");
 
-	/** Place of the text size line, to keep the focus on it. */
-	constexpr int32 PauseTextSizeItem = 1;
+	/** Places of the lines that return to the pause, to keep the focus on them. */
+	constexpr int32 PauseJournalItem = 1;
+	constexpr int32 PauseTextSizeItem = 2;
 
 	UAshinSaveSubsystem* Saves(const ULocalPlayer* Player)
 	{
@@ -105,6 +107,10 @@ void UAshinMenuSubsystem::ShowPause(int32 FocusedItem)
 	FAshinMenuContent Menu;
 	Menu.Title = AshinUiText::Get(TEXT("menu.pause.title"));
 	Menu.Items.Add({ AshinUiText::Get(TEXT("menu.continue")), [this] { CloseMenu(); } });
+	Menu.Items.Add({ AshinUiText::Get(TEXT("menu.journal")), [this]
+	{
+		GetLocalPlayer()->GetSubsystem<UAshinJournalSubsystem>()->OpenFrom([this] { ShowPause(AshinMenus::PauseJournalItem); });
+	} });
 	Menu.Items.Add(TextSizeItem([this] { ShowPause(AshinMenus::PauseTextSizeItem); }));
 	Menu.Items.Add({ AshinUiText::Get(TEXT("menu.to_start")), [this] { Leave([this] { OpenStartLevel(); }); } });
 	Menu.Items.Add({ AshinUiText::Get(TEXT("menu.quit")), [this] { Leave([this] { Quit(); }); } });

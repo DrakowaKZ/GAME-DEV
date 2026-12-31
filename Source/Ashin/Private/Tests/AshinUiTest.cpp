@@ -1,7 +1,9 @@
 #include "Core/Save/AshinCampaignSave.h"
 #include "Core/Save/AshinSaveSubsystem.h"
+#include "GameplayTagContainer.h"
 #include "InputCoreTypes.h"
 #include "Misc/AutomationTest.h"
+#include "UI/AshinCardCatalog.h"
 #include "UI/AshinCombatHud.h"
 #include "UI/AshinInputPrompt.h"
 #include "UI/AshinMenuSubsystem.h"
@@ -132,6 +134,42 @@ bool FAshinUiHealthMarkTest::RunTest(const FString& Parameters)
 	Check(TEXT("a moment later"), 3, 4, false, { EMark::Full, EMark::Full, EMark::Full, EMark::Empty });
 	Check(TEXT("second hit"), 2, 3, true, { EMark::Full, EMark::Full, EMark::JustLost, EMark::Empty });
 	Check(TEXT("defeated"), 0, 1, true, { EMark::JustLost, EMark::Empty, EMark::Empty, EMark::Empty });
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAshinUiCardParseTest, "Ashin.UI.CardsJoinListAndTexts", AshinUiTest::Flags)
+
+bool FAshinUiCardParseTest::RunTest(const FString& Parameters)
+{
+	const FString List = TEXT("Fact,Section,Category\nact1.map,route,\nact1.card.a,legends,legend\nact1.card.b,evidence,evidence\n");
+	const FString Texts = TEXT("Fact,Short,Question,Answers,Right\nact1.card.a,\"One, two.\",Who?,X|Y|Z,2\n");
+	const TArray<FAshinCard> Cards = AshinCardCatalog::Build(List, Texts);
+	if (!TestEqual(TEXT("entries"), Cards.Num(), 3))
+	{
+		return false;
+	}
+	TestEqual(TEXT("map"), Cards[0].GetMapAct(), FString(TEXT("act1")));
+	TestTrue(TEXT("a card is not a map"), Cards[1].GetMapAct().IsEmpty());
+	TestEqual(TEXT("comma in quotes"), Cards[1].Short, FString(TEXT("One, two.")));
+	TestTrue(TEXT("question"), Cards[1].HasQuestion());
+	TestEqual(TEXT("right answer"), Cards[1].Answers[Cards[1].RightAnswer], FString(TEXT("Y")));
+	TestTrue(TEXT("no text"), Cards[2].Short.IsEmpty() && !Cards[2].HasQuestion());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAshinUiCardListTest, "Ashin.UI.EveryCardHasTagAndTitle", AshinUiTest::Flags)
+
+bool FAshinUiCardListTest::RunTest(const FString& Parameters)
+{
+	const TArray<FAshinCard> Cards = AshinCardCatalog::Load();
+	TestTrue(TEXT("the list is read"), Cards.Num() > 0);
+	for (const FAshinCard& Card : Cards)
+	{
+		TestTrue(Card.Fact + TEXT(" is a tag"), FGameplayTag::RequestGameplayTag(FName(*Card.Fact), /*ErrorIfNotFound=*/false).IsValid());
+		TestTrue(Card.Fact + TEXT(" has a title"), AshinUiText::Has(TEXT("card.") + Card.Fact));
+		TestTrue(Card.Fact + TEXT(" has a section"), AshinUiText::Has(TEXT("journal.section.") + Card.Section));
+		TestTrue(Card.Fact + TEXT(" has a category"), Card.Category.IsEmpty() || AshinUiText::Has(TEXT("category.") + Card.Category));
+	}
 	return true;
 }
 

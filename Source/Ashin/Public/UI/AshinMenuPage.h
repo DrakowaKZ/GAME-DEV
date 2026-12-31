@@ -2,6 +2,7 @@
 
 #include "Components/Button.h"
 #include "CoreMinimal.h"
+#include "InputCoreTypes.h"
 #include "UI/AshinPage.h"
 #include "AshinMenuPage.generated.h"
 
@@ -18,10 +19,20 @@ struct FAshinMenuItem
 struct FAshinMenuContent
 {
 	FText Title;
+
+	/** Small line under the title, such as the category of a card. May be empty. */
+	FText Note;
+
+	/** Text above the buttons. May be empty. */
+	FText Body;
 	TArray<FAshinMenuItem> Items;
 
 	/** Escape, B or Menu on the gamepad. Empty when there is nowhere to go back to. */
 	TFunction<void()> Back;
+
+	/** Keys that leave all pages at once, and what they do. */
+	TArray<FKey> CloseKeys;
+	TFunction<void()> Close;
 };
 
 /** A button that knows its place in the menu. */
@@ -44,7 +55,7 @@ private:
 	int32 Index = 0;
 };
 
-/** A title and a column of buttons: start menu, pause, slots and questions. */
+/** A title, an optional text and a column of buttons: menus, slots, questions and the book of routes. */
 UCLASS()
 class ASHIN_API UAshinMenuPage : public UAshinPage
 {

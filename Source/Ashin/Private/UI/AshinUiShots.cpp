@@ -19,6 +19,7 @@
 #include "Misc/Paths.h"
 #include "Player/AshinInputSubsystem.h"
 #include "UI/AshinInputPrompt.h"
+#include "UI/AshinJournalSubsystem.h"
 #include "UI/AshinMenuSubsystem.h"
 #include "UI/AshinUiSettings.h"
 #include "UI/AshinUiSubsystem.h"
@@ -99,6 +100,21 @@ namespace AshinUiShots
 		Prompt->AddToViewport();
 	}
 
+	UAshinJournalSubsystem& Journal(ULocalPlayer& Player)
+	{
+		return *Player.GetSubsystem<UAshinJournalSubsystem>();
+	}
+
+	/** Opens every entry of the book, so that the longest pages are in the pictures. */
+	void OpenAllCards(ULocalPlayer& Player)
+	{
+		UAshinProgressSubsystem* Progress = Player.GetGameInstance()->GetSubsystem<UAshinProgressSubsystem>();
+		for (const FAshinCard& Card : AshinCardCatalog::Load())
+		{
+			Progress->AddFact(FGameplayTag::RequestGameplayTag(FName(*Card.Fact)));
+		}
+	}
+
 	const FShot Shots[] = {
 		{ TEXT("map_start_100"), 1.0f, [](ULocalPlayer& Player) { Ui(Player).ShowMapBeforeAct(Act); } },
 		{ TEXT("map_start_150"), 1.5f, [](ULocalPlayer& Player) { Ui(Player).ShowMapBeforeAct(Act); } },
@@ -107,6 +123,10 @@ namespace AshinUiShots
 		{ TEXT("menu_start_150"), 1.5f, [](ULocalPlayer& Player) { Menus(Player).ShowStartMenu(); } },
 		{ TEXT("menu_slots_150"), 1.5f, [](ULocalPlayer& Player) { Menus(Player).ShowNewGame(); } },
 		{ TEXT("menu_pause_150"), 1.5f, [](ULocalPlayer& Player) { Ui(Player).ClosePage(); Menus(Player).TogglePause(); } },
+		{ TEXT("journal_150"), 1.5f, [](ULocalPlayer& Player) { OpenAllCards(Player); Ui(Player).ClosePage(); Journal(Player).ToggleJournal(); } },
+		{ TEXT("journal_creatures_150"), 1.5f, [](ULocalPlayer& Player) { Journal(Player).ShowSection(TEXT("creatures")); } },
+		{ TEXT("journal_creatures_end_150"), 1.5f, [](ULocalPlayer& Player) { Journal(Player).ShowSection(TEXT("creatures"), 8); } },
+		{ TEXT("journal_card_150"), 1.5f, [](ULocalPlayer& Player) { Journal(Player).ShowCard(TEXT("act1.card.name_on_stone")); } },
 		{ TEXT("fight_100"), 1.0f, [](ULocalPlayer& Player) { OpenFight(Player, false); } },
 		{ TEXT("fight_hit_150"), 1.5f, [](ULocalPlayer& Player) { OpenFight(Player, true); } },
 		{ TEXT("prompt_keyboard_150"), 1.5f, [](ULocalPlayer& Player) { OpenPrompt(Player, ECommonInputType::MouseAndKeyboard); } },

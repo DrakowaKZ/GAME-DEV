@@ -16,6 +16,7 @@
 #include "Misc/PackageName.h"
 #include "Player/AshinInputSubsystem.h"
 #include "Player/AshinMovementComponent.h"
+#include "UI/AshinJournalSubsystem.h"
 #include "UI/AshinMenuSubsystem.h"
 #include "UI/AshinUiSubsystem.h"
 #include "World/AshinInteractable.h"
@@ -129,6 +130,7 @@ void AAshinCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 	Bindings->BindAction(Actions->Interact.Get(), ETriggerEvent::Started, this, &AAshinCharacter::OnInteract);
 	Bindings->BindAction(Actions->Roll.Get(), ETriggerEvent::Started, this, &AAshinCharacter::OnRoll);
 	Bindings->BindAction(Actions->Staff.Get(), ETriggerEvent::Started, this, &AAshinCharacter::OnStaff);
+	Bindings->BindAction(Actions->Journal.Get(), ETriggerEvent::Started, this, &AAshinCharacter::OnJournal);
 	Bindings->BindAction(Actions->Pause.Get(), ETriggerEvent::Started, this, &AAshinCharacter::OnPause);
 	Input->SetGameplayInputEnabled(true);
 	PlayerController->GetLocalPlayer()->GetSubsystem<UAshinUiSubsystem>()->AttachHero(Combat);
@@ -157,6 +159,15 @@ void AAshinCharacter::OnRoll()
 	if (Progress && Progress->HasFact(Ability) && !Combat->IsAttacking())
 	{
 		GetAshinMovement()->TryRoll();
+	}
+}
+
+void AAshinCharacter::OnJournal()
+{
+	const APlayerController* PlayerController = Cast<APlayerController>(GetController());
+	if (UAshinJournalSubsystem* Journal = PlayerController ? ULocalPlayer::GetSubsystem<UAshinJournalSubsystem>(PlayerController->GetLocalPlayer()) : nullptr)
+	{
+		Journal->ToggleJournal();
 	}
 }
 
