@@ -1,5 +1,6 @@
 #include "UI/AshinMenuPage.h"
 
+#include "AshinLog.h"
 #include "Audio/AshinSoundBank.h"
 #include "Blueprint/WidgetTree.h"
 #include "Brushes/SlateColorBrush.h"
@@ -11,8 +12,11 @@
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
+#include "Engine/LocalPlayer.h"
+#include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "UI/AshinUiStyle.h"
+#include "UI/AshinUiSubsystem.h"
 
 namespace AshinMenuLayout
 {
@@ -46,6 +50,8 @@ void UAshinMenuButton::HandleClicked()
 void UAshinMenuPage::Setup(FAshinMenuContent InContent, int32 FocusedItem)
 {
 	Content = MoveTemp(InContent);
+	// A page that waits for a key takes the focus itself: no button may answer the key.
+	SetIsFocusable(static_cast<bool>(Content.Capture));
 	Sounds = UAshinSoundBank::LoadAct1();
 
 	UBorder* Shade = WidgetTree->ConstructWidget<UBorder>();
@@ -106,13 +112,35 @@ void UAshinMenuPage::Setup(FAshinMenuContent InContent, int32 FocusedItem)
 	ShowFocus(FMath::Clamp(FocusedItem, 0, FMath::Max(Buttons.Num() - 1, 0)));
 }
 
+UAshinMenuPage* UAshinMenuPage::Show(ULocalPlayer& Player, FAshinMenuContent Content, int32 FocusedItem)
+{
+	APlayerController* Controller = Player.GetPlayerController(nullptr);
+	if (!Controller)
+	{
+		UE_LOG(LogAshin, Error, TEXT("A menu needs a player controller."));
+		return nullptr;
+	}
+	UAshinMenuPage* Page = CreateWidget<UAshinMenuPage>(Controller, UAshinMenuPage::StaticClass());
+	Page->Setup(MoveTemp(Content), FocusedItem);
+	Player.GetSubsystem<UAshinUiSubsystem>()->OpenPage(Page);
+	return Page;
+}
+
 UWidget* UAshinMenuPage::GetFocusTarget() const
 {
+	if (Content.Capture)
+	{
+		return const_cast<UAshinMenuPage*>(this);
+	}
 	return Buttons.IsValidIndex(Focused) ? Buttons[Focused] : nullptr;
 }
 
 TFunction<void()> UAshinMenuPage::FindKeyAction(const FKey& Key)
 {
+	if (Content.Capture && Content.CanCapture(Key))
+	{
+		return [Capture = Content.Capture, Key] { Capture(Key); };
+	}
 	const bool bBackKey = Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right || Key == EKeys::Gamepad_Special_Right;
 	if (bBackKey && Content.Back)
 	{

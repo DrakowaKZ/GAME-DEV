@@ -4,10 +4,7 @@
 #include "Core/Save/AshinSaveSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
-#include "EnhancedInputSubsystems.h"
-#include "GameFramework/PlayerController.h"
 #include "HAL/PlatformProcess.h"
-#include "InputAction.h"
 #include "Player/AshinInputSubsystem.h"
 #include "UI/AshinUiSubsystem.h"
 #include "UI/AshinUiText.h"
@@ -139,7 +136,7 @@ void UAshinJournalSubsystem::ShowIntro(const FString& Act)
 	}
 	FAshinMenuContent Content = CardPage(*Next, Next->Short);
 	Content.Items.Add({ AshinUiText::Get(TEXT("common.next")), [this, Act] { ShowIntro(Act); } });
-	if (ShowPage(MoveTemp(Content), 0))
+	if (UAshinMenuPage::Show(*GetLocalPlayer(), MoveTemp(Content), 0))
 	{
 		// In the book from now on, even if the player quits here.
 		UGameInstance::GetSubsystem<UAshinProgressSubsystem>(GetLocalPlayer()->GetGameInstance())->AddFact(AshinJournal::Tag(*Next));
@@ -284,22 +281,9 @@ const TArray<FAshinCard>& UAshinJournalSubsystem::GetCards()
 	return Cards;
 }
 
-UAshinMenuPage* UAshinJournalSubsystem::ShowPage(FAshinMenuContent Content, int32 FocusedItem)
-{
-	APlayerController* Player = GetLocalPlayer()->GetPlayerController(nullptr);
-	if (!Player)
-	{
-		return nullptr;
-	}
-	UAshinMenuPage* Page = CreateWidget<UAshinMenuPage>(Player, UAshinMenuPage::StaticClass());
-	Page->Setup(MoveTemp(Content), FocusedItem);
-	GetLocalPlayer()->GetSubsystem<UAshinUiSubsystem>()->OpenPage(Page);
-	return Page;
-}
-
 void UAshinJournalSubsystem::Open(FAshinMenuContent Content, int32 FocusedItem)
 {
-	if (UAshinMenuPage* Page = ShowPage(MoveTemp(Content), FocusedItem))
+	if (UAshinMenuPage* Page = UAshinMenuPage::Show(*GetLocalPlayer(), MoveTemp(Content), FocusedItem))
 	{
 		AddToBook(*Page);
 	}
@@ -308,12 +292,8 @@ void UAshinJournalSubsystem::Open(FAshinMenuContent Content, int32 FocusedItem)
 void UAshinJournalSubsystem::AddToBook(UAshinPage& Page)
 {
 	JournalPage = &Page;
-	const UAshinInputSubsystem* Input = GetLocalPlayer()->GetSubsystem<UAshinInputSubsystem>();
-	const UEnhancedInputLocalPlayerSubsystem* Keys = GetLocalPlayer()->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>();
-	if (Input && Keys)
-	{
-		Page.SetCloseKeys(Keys->QueryKeysMappedToAction(Input->GetActions()->Journal.Get()), [this] { CloseJournal(); });
-	}
+	const FAshinKeyBindings& Keys = GetLocalPlayer()->GetSubsystem<UAshinInputSubsystem>()->GetBindings();
+	Page.SetCloseKeys({ Keys.Find(TEXT("Journal"), false), Keys.Find(TEXT("Journal"), true) }, [this] { CloseJournal(); });
 }
 
 void UAshinJournalSubsystem::CloseJournal()

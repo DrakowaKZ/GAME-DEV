@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Player/AshinKeyBindings.h"
 #include "Subsystems/LocalPlayerSubsystem.h"
 #include "AshinInputSubsystem.generated.h"
 
@@ -16,6 +17,9 @@ class ASHIN_API UAshinInputActions : public UObject
 public:
 	/** Creates the actions and maps the default keyboard and gamepad keys. */
 	void Build();
+
+	/** Maps the actions to these keys, in place of the former ones. */
+	void MapKeys(const FAshinKeyBindings& Bindings);
 
 	UPROPERTY(BlueprintReadOnly, Category = "Ashin|Input")
 	TObjectPtr<UInputAction> Move;
@@ -55,7 +59,7 @@ public:
  * Owns the gameplay input of the local player and turns it on and off.
  * Menus have their own input, so B rolls in the game and goes back in a menu.
  */
-UCLASS()
+UCLASS(Config = GameUserSettings)
 class ASHIN_API UAshinInputSubsystem : public ULocalPlayerSubsystem
 {
 	GENERATED_BODY()
@@ -69,7 +73,24 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Ashin|Input")
 	void SetGameplayInputEnabled(bool bEnabled);
 
+	const FAshinKeyBindings& GetBindings() const { return Bindings; }
+
+	/** Gives a key to an action and keeps it in the user settings. An action that had the key gets the former one. */
+	void SetKey(FName Id, const FKey& Key);
+
+	/** Returns one device to the keys of the spec. */
+	void ResetKeys(bool bGamepad);
+
 private:
+	/** Saves the keys and puts them to work at once. */
+	void KeepKeys();
+
+	/** Keys that differ from the spec, see FAshinKeyBindings::Save. */
+	UPROPERTY(Config)
+	TArray<FString> ChangedKeys;
+
+	FAshinKeyBindings Bindings;
+
 	UPROPERTY()
 	TObjectPtr<UAshinInputActions> Actions;
 };

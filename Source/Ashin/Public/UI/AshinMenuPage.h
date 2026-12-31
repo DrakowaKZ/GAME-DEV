@@ -8,6 +8,8 @@
 
 class UAshinSoundBank;
 
+class ULocalPlayer;
+
 /** One line of a menu. */
 struct FAshinMenuItem
 {
@@ -31,6 +33,10 @@ struct FAshinMenuContent
 
 	/** Escape, B or Menu on the gamepad. Empty when there is nowhere to go back to. */
 	TFunction<void()> Back;
+
+	/** For a page without buttons that waits for a key: which keys it takes and what it does with one. */
+	TFunction<bool(const FKey&)> CanCapture;
+	TFunction<void(const FKey&)> Capture;
 };
 
 /** A button that knows its place in the menu. */
@@ -62,6 +68,9 @@ class ASHIN_API UAshinMenuPage : public UAshinPage
 public:
 	/** Fills the page. Call once, before opening it. */
 	void Setup(FAshinMenuContent InContent, int32 FocusedItem);
+
+	/** Creates a page and opens it for the player. Returns null without a player controller. */
+	static UAshinMenuPage* Show(ULocalPlayer& Player, FAshinMenuContent Content, int32 FocusedItem);
 
 protected:
 	virtual UWidget* GetFocusTarget() const override;

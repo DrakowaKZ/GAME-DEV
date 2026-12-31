@@ -47,9 +47,6 @@ private:
 	TArray<FAshinCard> OpenedCards(TFunctionRef<bool(const FAshinCard&)> Filter);
 	const TArray<FAshinCard>& GetCards();
 
-	/** Shows a page and returns it, or null without a player. */
-	UAshinMenuPage* ShowPage(FAshinMenuContent Content, int32 FocusedItem);
-
 	/** Shows a page of the book: the journal button closes it. */
 	void Open(FAshinMenuContent Content, int32 FocusedItem = 0);
 	bool IsOpened(const FAshinCard& Card) const;

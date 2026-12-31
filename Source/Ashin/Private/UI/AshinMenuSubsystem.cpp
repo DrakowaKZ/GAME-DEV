@@ -14,7 +14,9 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/PackageName.h"
 #include "Player/AshinCharacter.h"
+#include "Player/AshinInputSubsystem.h"
 #include "TimerManager.h"
+#include "UI/AshinControlsMenu.h"
 #include "UI/AshinJournalSubsystem.h"
 #include "UI/AshinUiSettings.h"
 #include "UI/AshinUiSubsystem.h"
@@ -123,8 +125,13 @@ void UAshinMenuSubsystem::ShowPause(int32 FocusedItem)
 	Menu.Items.Add({ AshinUiText::Get(TEXT("menu.to_start")), [this] { Leave([this] { OpenStartLevel(); }); } });
 	Menu.Items.Add({ AshinUiText::Get(TEXT("menu.quit")), [this] { Leave([this] { Quit(); }); } });
 	Menu.Back = [this] { CloseMenu(); };
-	Open(MoveTemp(Menu), FocusedItem);
-	PausePage = GetLocalPlayer()->GetSubsystem<UAshinUiSubsystem>()->GetPage();
+	if (UAshinMenuPage* Page = UAshinMenuPage::Show(*GetLocalPlayer(), MoveTemp(Menu), FocusedItem))
+	{
+		PausePage = Page;
+		// The pause button closes the pause also after the player has changed it.
+		const FAshinKeyBindings& Keys = GetLocalPlayer()->GetSubsystem<UAshinInputSubsystem>()->GetBindings();
+		Page->SetCloseKeys({ Keys.Find(TEXT("Pause"), false), Keys.Find(TEXT("Pause"), true) }, [this] { CloseMenu(); });
+	}
 }
 
 void UAshinMenuSubsystem::ShowNewGame()
@@ -251,15 +258,7 @@ void UAshinMenuSubsystem::Quit()
 
 void UAshinMenuSubsystem::Open(FAshinMenuContent Content, int32 FocusedItem)
 {
-	APlayerController* Player = GetLocalPlayer()->GetPlayerController(nullptr);
-	if (!Player)
-	{
-		UE_LOG(LogAshin, Error, TEXT("A menu needs a player controller."));
-		return;
-	}
-	UAshinMenuPage* Page = CreateWidget<UAshinMenuPage>(Player, UAshinMenuPage::StaticClass());
-	Page->Setup(MoveTemp(Content), FocusedItem);
-	GetLocalPlayer()->GetSubsystem<UAshinUiSubsystem>()->OpenPage(Page);
+	UAshinMenuPage::Show(*GetLocalPlayer(), MoveTemp(Content), FocusedItem);
 }
 
 void UAshinMenuSubsystem::CloseMenu()
@@ -297,6 +296,13 @@ void UAshinMenuSubsystem::ShowSettings(TFunction<void()> Return, int32 FocusedIt
 	});
 	Add(TEXT("settings.subtitles"), OnOff(Settings.AreSubtitlesOn()), [&Settings] { Settings.SetSubtitles(!Settings.AreSubtitlesOn()); });
 	Add(TEXT("settings.voice"), Percent(Voice->GetVoiceVolume()), [Voice] { Voice->SetVoiceVolume(NextVolume(Voice->GetVoiceVolume())); });
+	for (const bool bGamepad : { false, true })
+	{
+		Menu.Items.Add({ AshinUiText::Get(bGamepad ? TEXT("controls.gamepad") : TEXT("controls.keyboard")), [this, Return, bGamepad, Item = Menu.Items.Num()]
+		{
+			GetLocalPlayer()->GetSubsystem<UAshinControlsMenu>()->ShowKeys(bGamepad, [this, Return, Item] { ShowSettings(Return, Item); });
+		} });
+	}
 	Menu.Items.Add({ AshinUiText::Get(TEXT("common.back")), Return });
 	Menu.Back = Return;
 	Open(MoveTemp(Menu), FocusedItem);

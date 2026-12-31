@@ -3,6 +3,7 @@
 #include "GameplayTagContainer.h"
 #include "InputCoreTypes.h"
 #include "Misc/AutomationTest.h"
+#include "Player/AshinKeyBindings.h"
 #include "UI/AshinCardCatalog.h"
 #include "UI/AshinCombatHud.h"
 #include "UI/AshinInputPrompt.h"
@@ -194,6 +195,18 @@ bool FAshinUiIntroTest::RunTest(const FString& Parameters)
 	{
 		TestEqual(TEXT("first"), Intro[0].Fact, FString(TEXT("act1.card.ashin")));
 		TestFalse(TEXT("both are read aloud"), Intro[0].Voice.IsEmpty() || Intro[1].Voice.IsEmpty());
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAshinUiActionNamesTest, "Ashin.UI.EveryActionHasName", AshinUiTest::Flags)
+
+bool FAshinUiActionNamesTest::RunTest(const FString& Parameters)
+{
+	const FAshinKeyBindings Bindings;
+	for (const FAshinKeyBinding& Binding : Bindings.GetAll())
+	{
+		TestTrue(Binding.Id.ToString(), AshinUiText::Has(TEXT("action.") + Binding.Id.ToString()));
 	}
 	return true;
 }

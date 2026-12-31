@@ -18,6 +18,7 @@
 #include "HAL/PlatformMisc.h"
 #include "Misc/Paths.h"
 #include "Player/AshinInputSubsystem.h"
+#include "UI/AshinControlsMenu.h"
 #include "UI/AshinInputPrompt.h"
 #include "UI/AshinJournalSubsystem.h"
 #include "UI/AshinMenuSubsystem.h"
@@ -139,6 +140,8 @@ namespace AshinUiShots
 		{ TEXT("menu_slots_150"), 1.5f, [](ULocalPlayer& Player) { Menus(Player).ShowNewGame(); } },
 		{ TEXT("menu_pause_150"), 1.5f, [](ULocalPlayer& Player) { Ui(Player).ClosePage(); Menus(Player).TogglePause(); } },
 		{ TEXT("settings_150"), 1.5f, [](ULocalPlayer& Player) { Menus(Player).ShowSettings([] {}); } },
+		{ TEXT("controls_keyboard_150"), 1.5f, [](ULocalPlayer& Player) { Player.GetSubsystem<UAshinControlsMenu>()->ShowKeys(false, [] {}); } },
+		{ TEXT("controls_conflict_150"), 1.5f, [](ULocalPlayer& Player) { Player.GetSubsystem<UAshinControlsMenu>()->ShowConflict(TEXT("Jump"), EKeys::LeftShift); } },
 		{ TEXT("intro_card_150"), 1.5f, [](ULocalPlayer& Player) { Journal(Player).ShowIntro(Act); } },
 		{ TEXT("journal_150"), 1.5f, [](ULocalPlayer& Player) { OpenAllCards(Player); Ui(Player).ClosePage(); Journal(Player).ToggleJournal(); } },
 		{ TEXT("journal_creatures_150"), 1.5f, [](ULocalPlayer& Player) { Journal(Player).ShowSection(TEXT("creatures")); } },

@@ -21,6 +21,10 @@
 Открывается в пустом уровне: `/Engine/Maps/Entry?game=/Script/Ashin.AshinMenuGameMode`.
 «Новая игра» и «Продолжить» загружают слот и открывают уровень по сцене из записи: `act1.scene03` это `/Game/Ashin/Maps/Act1/L_Act1_03`. Поэтому уровень при входе должен вызвать `UAshinProgressSubsystem::EnterScene`, а место героя восстановить по контрольной точке.
 
+## Кнопки
+
+Клавиши обоих устройств хранит `FAshinKeyBindings`, исходные записаны там же. Меняет их страница `UAshinControlsMenu` через `UAshinInputSubsystem::SetKey`; игра и подсказки узнают новые клавиши сразу. Новое действие добавляют в `AshinKeyBindings.cpp`, в `UAshinInputActions::MapKeys` и в `ST_UI.csv` под ключом `action.<имя>`. Клавишу в коде не писать, спрашивать `GetBindings().Find`.
+
 ## Журнал
 
 `Content/Ashin/Journal/Cards.csv` перечисляет записи: факт прогресса, раздел, категория. Название лежит в `ST_UI.csv` под ключом `card.<факт>`. Тексты карточек лежат рядом в `CardTexts.csv`; этого файла в открытом репозитории нет, без него карточка показывает только название.
