@@ -1,5 +1,6 @@
 #include "UI/AshinMenuPage.h"
 
+#include "Audio/AshinSoundBank.h"
 #include "Blueprint/WidgetTree.h"
 #include "Brushes/SlateColorBrush.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -45,6 +46,7 @@ void UAshinMenuButton::HandleClicked()
 void UAshinMenuPage::Setup(FAshinMenuContent InContent, int32 FocusedItem)
 {
 	Content = MoveTemp(InContent);
+	Sounds = UAshinSoundBank::LoadAct1();
 
 	UBorder* Shade = WidgetTree->ConstructWidget<UBorder>();
 	Shade->SetBrush(FSlateColorBrush(AshinUiStyle::Plate()));
@@ -123,6 +125,7 @@ FReply UAshinMenuPage::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEv
 	{
 		// Copied: the action may replace this page.
 		const TFunction<void()> Back = Content.Back;
+		PlayMenuSound(TEXT("audio.ui.click"));
 		Back();
 		return FReply::Handled();
 	}
@@ -137,6 +140,7 @@ void UAshinMenuPage::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 		if (Index != Focused && Buttons[Index]->HasKeyboardFocus())
 		{
 			ShowFocus(Index);
+			PlayMenuSound(TEXT("audio.ui.hover"));
 			break;
 		}
 	}
@@ -145,7 +149,16 @@ void UAshinMenuPage::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 void UAshinMenuPage::Choose(int32 Index)
 {
 	const TFunction<void()> Action = Content.Items[Index].Action;
+	PlayMenuSound(TEXT("audio.ui.click"));
 	Action();
+}
+
+void UAshinMenuPage::PlayMenuSound(const TCHAR* Event) const
+{
+	if (Sounds)
+	{
+		Sounds->PlayInterface(this, FGameplayTag::RequestGameplayTag(Event));
+	}
 }
 
 void UAshinMenuPage::ShowFocus(int32 Index)

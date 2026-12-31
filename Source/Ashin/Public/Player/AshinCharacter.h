@@ -6,6 +6,7 @@
 #include "AshinCharacter.generated.h"
 
 class UAshinCombatComponent;
+class UAshinHeroSoundComponent;
 class UAshinMovementComponent;
 class UCameraComponent;
 class USkeletalMesh;
@@ -73,6 +74,9 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "Ashin")
 	TObjectPtr<UAshinCombatComponent> Combat;
+
+	UPROPERTY(VisibleAnywhere, Category = "Ashin")
+	TObjectPtr<UAshinHeroSoundComponent> Sounds;
 
 	UPROPERTY(VisibleAnywhere, Category = "Ashin")
 	TObjectPtr<UCameraComponent> SideCamera;

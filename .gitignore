@@ -180,3 +180,5 @@ $RECYCLE.BIN/
 /Content/Ashin/Characters/*/Imported/
 # Journal card texts, kept out of the open repository. The file is in the project files: journal/CardTexts.csv
 /Content/Ashin/Journal/CardTexts.csv
+# Sounds, recorded voices and their texts, made by tools/import/import_act1_audio.py and import_act1_voice.py
+/Content/Ashin/Audio/

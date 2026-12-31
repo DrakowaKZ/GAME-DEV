@@ -1,6 +1,7 @@
 #include "Player/AshinCharacter.h"
 
 #include "AshinLog.h"
+#include "Audio/AshinHeroSoundComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Combat/AshinCombatComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -48,6 +49,7 @@ AAshinCharacter::AAshinCharacter(const FObjectInitializer& ObjectInitializer)
 	GetMesh()->SetRelativeLocation(FVector(0.f, 0.f, -CapsuleHalfHeight));
 
 	Combat = CreateDefaultSubobject<UAshinCombatComponent>(TEXT("Combat"));
+	Sounds = CreateDefaultSubobject<UAshinHeroSoundComponent>(TEXT("Sounds"));
 
 	SideCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("SideCamera"));
 	SideCamera->SetupAttachment(GetRootComponent());
