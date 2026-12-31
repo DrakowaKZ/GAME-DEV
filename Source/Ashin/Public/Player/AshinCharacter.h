@@ -61,6 +61,10 @@ private:
 	void OnStaff();
 	UFUNCTION()
 	void OnHurt(int32 KnockbackDirection);
+	UFUNCTION()
+	void OnDefeated();
+	UFUNCTION()
+	void OnHealthChanged(int32 Current, int32 Max);
 	FVector GetFeetLocation() const;
 	void PlaceCamera(const FVector& Center);
 	void PlaceBody(float WorldYaw);

@@ -23,6 +23,8 @@ namespace
 	/** The rig is 176 cm tall. */
 	constexpr float CapsuleHalfHeight = 88.f;
 	constexpr float CapsuleRadius = 30.f;
+	/** Holds the player's control from a defeat until health returns. */
+	const FName DefeatedLock(TEXT("Defeated"));
 }
 
 AAshinCharacter::AAshinCharacter(const FObjectInitializer& ObjectInitializer)
@@ -60,6 +62,8 @@ void AAshinCharacter::BeginPlay()
 {
 	Combat->RollElapsedSource.BindUObject(GetAshinMovement(), &UAshinMovementComponent::GetRollElapsed);
 	Combat->OnHurt.AddUniqueDynamic(this, &AAshinCharacter::OnHurt);
+	Combat->OnDefeated.AddUniqueDynamic(this, &AAshinCharacter::OnDefeated);
+	Combat->OnHealthChanged.AddUniqueDynamic(this, &AAshinCharacter::OnHealthChanged);
 	Super::BeginPlay();
 
 	if (FPackageName::DoesPackageExist(BodyMesh.GetLongPackageName()))
@@ -165,6 +169,19 @@ void AAshinCharacter::OnHurt(int32 KnockbackDirection)
 {
 	const FAshinHeroCombatTuning& Tuning = Combat->GetTuning();
 	GetAshinMovement()->ApplyKnockback(KnockbackDirection, Tuning.KnockbackDistance, Tuning.KnockbackSeconds);
+}
+
+void AAshinCharacter::OnDefeated()
+{
+	GetAshinMovement()->AddMovementLock(DefeatedLock);
+}
+
+void AAshinCharacter::OnHealthChanged(int32 Current, int32 Max)
+{
+	if (Current > 0)
+	{
+		GetAshinMovement()->RemoveMovementLock(DefeatedLock);
+	}
 }
 
 void AAshinCharacter::SetAssistMode(bool bEnabled)
