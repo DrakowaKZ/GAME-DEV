@@ -23,8 +23,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Ashin|Audio")
 	void PlayEvent(FGameplayTag Event);
 
+	/** The imported Act I bank when left empty. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Audio")
 	TObjectPtr<UAshinSoundBank> Bank;
+
+protected:
+	virtual void BeginPlay() override;
 
 private:
 	/** Last take per event, to avoid repeats. */

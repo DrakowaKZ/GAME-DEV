@@ -178,6 +178,5 @@ $RECYCLE.BIN/
 # tools/import/import_act1.py recreates Imported/ from the FBX files on disk.
 /SourceArt/
 /Content/Ashin/Characters/*/Imported/
-# Recorded voices and their texts, made by tools/import/import_act1_voice.py
-/Content/Ashin/Audio/Voice/
-/Content/Ashin/Audio/DT_Act1Voice.uasset
+# Sounds, recorded voices and their texts, made by tools/import/import_act1_audio.py and import_act1_voice.py
+/Content/Ashin/Audio/

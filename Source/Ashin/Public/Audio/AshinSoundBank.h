@@ -32,6 +32,12 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sound")
 	TArray<FAshinSoundEvent> Events;
 
+	/** The imported Act I bank, or null when tools/import/import_act1_audio.py has not been run. */
+	static UAshinSoundBank* LoadAct1();
+
+	/** Plays an interface sound, also while the game is paused. A missing event is silent. */
+	void PlayInterface(const UObject* WorldContext, FGameplayTag Event) const;
+
 	/** The entry for exactly this tag, or null. */
 	const FAshinSoundEvent* FindEvent(FGameplayTag Event) const;
 

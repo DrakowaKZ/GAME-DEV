@@ -25,6 +25,10 @@ class PlanImportTest(unittest.TestCase):
             ],
         )
 
+    def test_unusable_takes_are_left_out(self):
+        plan = plan_import(["SFX_Staff_Swing_03.wav", "SFX_Staff_Swing_04.wav"], {"SFX_Staff_Swing": "audio.staff.swing"})
+        self.assertEqual([item[0] for item in plan], ["SFX_Staff_Swing_04.wav"])
+
     def test_unknown_file_is_an_error(self):
         with self.assertRaises(ValueError):
             plan_import(["SFX_Other_01.wav"], {"SFX_Jump": "audio.jump"})

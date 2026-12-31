@@ -5,6 +5,8 @@
 #include "UI/AshinPage.h"
 #include "AshinMenuPage.generated.h"
 
+class UAshinSoundBank;
+
 /** One line of a menu. */
 struct FAshinMenuItem
 {
@@ -62,9 +64,13 @@ protected:
 private:
 	void Choose(int32 Index);
 	void ShowFocus(int32 Index);
+	void PlayMenuSound(const TCHAR* Event) const;
 
 	UPROPERTY()
 	TArray<TObjectPtr<UAshinMenuButton>> Buttons;
+
+	UPROPERTY()
+	TObjectPtr<UAshinSoundBank> Sounds;
 
 	FAshinMenuContent Content;
 	int32 Focused = 0;

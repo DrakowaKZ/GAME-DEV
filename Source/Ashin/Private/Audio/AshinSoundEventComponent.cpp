@@ -11,9 +11,22 @@ UAshinSoundEventComponent::UAshinSoundEventComponent()
 	PrimaryComponentTick.bCanEverTick = false;
 }
 
+void UAshinSoundEventComponent::BeginPlay()
+{
+	Super::BeginPlay();
+	if (!Bank)
+	{
+		Bank = UAshinSoundBank::LoadAct1();
+	}
+}
+
 void UAshinSoundEventComponent::PlayEvent(FGameplayTag Event)
 {
-	const FAshinSoundEvent* Entry = Bank ? Bank->FindEvent(Event) : nullptr;
+	if (!Bank)
+	{
+		return; // Reported once by LoadAct1.
+	}
+	const FAshinSoundEvent* Entry = Bank->FindEvent(Event);
 	const int32* LastTake = LastTakes.Find(Event);
 	const int32 Take = Entry
 		? UAshinSoundBank::PickTake(Entry->Takes.Num(), LastTake ? *LastTake : INDEX_NONE, FMath::FRand())
