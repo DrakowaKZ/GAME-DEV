@@ -48,26 +48,40 @@ void UAshinUiSubsystem::OpenMap(const FString& Act, bool bBeforeAct)
 		UE_LOG(LogAshin, Error, TEXT("The map of %s needs a player controller."), *Act);
 		return;
 	}
-	CloseMap();
-	MapScreen = CreateWidget<UAshinActMapScreen>(Player, UAshinActMapScreen::StaticClass());
-	MapScreen->Setup(Act, bBeforeAct);
-	MapScreen->OnClosed.AddUObject(this, &UAshinUiSubsystem::HandleMapClosed, Act, bBeforeAct);
-	MapScreen->AddToViewport(AshinUiLayers::Page);
-
-	bPausedHere = !Player->IsPaused() && Player->SetPause(true);
-	Player->SetInputMode(FInputModeUIOnly());
-	Player->SetShowMouseCursor(true);
-	MapScreen->FocusButton();
+	UAshinActMapScreen* Map = CreateWidget<UAshinActMapScreen>(Player, UAshinActMapScreen::StaticClass());
+	Map->Setup(Act, bBeforeAct);
+	Map->OnClosed.AddUObject(this, &UAshinUiSubsystem::HandleMapClosed, Act, bBeforeAct);
+	OpenPage(Map);
 }
 
-void UAshinUiSubsystem::CloseMap()
+void UAshinUiSubsystem::OpenPage(UAshinPage* NewPage)
 {
-	if (!MapScreen)
+	const bool bReplaces = Page != nullptr;
+	if (bReplaces)
+	{
+		Page->RemoveFromParent();
+	}
+	Page = NewPage;
+	Page->AddToViewport(AshinUiLayers::Page);
+
+	APlayerController* Player = Page->GetOwningPlayer();
+	if (!bReplaces)
+	{
+		bPausedHere = !Player->IsPaused() && Player->SetPause(true);
+	}
+	Player->SetInputMode(FInputModeUIOnly());
+	Player->SetShowMouseCursor(true);
+	Page->TakeFocus();
+}
+
+void UAshinUiSubsystem::ClosePage()
+{
+	if (!Page)
 	{
 		return;
 	}
-	MapScreen->RemoveFromParent();
-	MapScreen = nullptr;
+	Page->RemoveFromParent();
+	Page = nullptr;
 	if (APlayerController* Player = GetLocalPlayer()->GetPlayerController(nullptr))
 	{
 		if (bPausedHere)
@@ -82,7 +96,7 @@ void UAshinUiSubsystem::CloseMap()
 
 void UAshinUiSubsystem::HandleMapClosed(FString Act, bool bBeforeAct)
 {
-	CloseMap();
+	ClosePage();
 	if (!bBeforeAct)
 	{
 		return;

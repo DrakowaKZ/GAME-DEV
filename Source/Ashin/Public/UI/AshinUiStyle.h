@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Fonts/SlateFontInfo.h"
+#include "Styling/SlateTypes.h"
 
 /** Colours and fonts shared by all screens. */
 namespace AshinUiStyle
@@ -20,4 +21,7 @@ namespace AshinUiStyle
 
 	/** Font with the player's text scale applied. */
 	ASHIN_API FSlateFontInfo Font(float Size, bool bBold = false);
+
+	/** Dark button with an outline when it has the focus. */
+	ASHIN_API FButtonStyle ButtonStyle(bool bFocused);
 }

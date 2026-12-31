@@ -20,6 +20,9 @@ public:
 	/** Changes the text size within 1 to 1.5. Call SaveConfig to keep it. */
 	void SetTextScale(float NewScale);
 
+	/** Next text size: 100, 125, 150, then 100 again. */
+	void StepTextScale();
+
 private:
 	UPROPERTY(Config)
 	float TextScale = 1.0f;

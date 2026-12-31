@@ -1,0 +1,24 @@
+# Интерфейс: как пользоваться
+
+Экраны собраны в C++ (`Source/Ashin/UI`), подписи лежат в `Content/Ashin/UI/Text/ST_UI.csv`.
+
+## Что вызывать
+
+| Событие | Вызов |
+|---|---|
+| Уровень акта готов, вступление ещё не началось | `UAshinUiSubsystem::ShowMapBeforeAct("act1")`. Если вернулось `true`, вступление начинать по `OnActConfirmed` |
+| Нажата кнопка паузы | `UAshinMenuSubsystem::TogglePause()` |
+| Подсказка у предмета | виджет `UAshinInputPrompt`, `SetAction(действие, текст)` |
+
+Обе подсистемы берутся у `ULocalPlayer`. Полноэкранная страница сама ставит игру на паузу и возвращает управление при закрытии.
+
+## Стартовое меню
+
+Открывается в пустом уровне: `/Engine/Maps/Entry?game=/Script/Ashin.AshinMenuGameMode`.
+«Новая игра» и «Продолжить» загружают слот и открывают уровень по сцене из записи: `act1.scene03` это `/Game/Ashin/Maps/Act1/L_Act1_03`. Поэтому уровень при входе должен вызвать `UAshinProgressSubsystem::EnterScene`, а место героя восстановить по контрольной точке.
+
+## Снимки экранов
+
+`UnrealEditor-Cmd.exe Ashin.uproject /Engine/Maps/Entry -game -windowed -ResX=1280 -ResY=720 -ExecCmds="Ashin.UiShots"`
+
+Файлы: `Saved/Screenshots/AshinUI`. Проверяем 1280×720 и 1920×1080.

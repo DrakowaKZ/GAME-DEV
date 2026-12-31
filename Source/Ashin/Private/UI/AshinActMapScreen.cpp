@@ -16,7 +16,6 @@
 #include "Engine/Texture2D.h"
 #include "InputCoreTypes.h"
 #include "Misc/PackageName.h"
-#include "Styling/SlateTypes.h"
 #include "UI/AshinUiStyle.h"
 #include "UI/AshinUiText.h"
 
@@ -33,19 +32,6 @@ namespace AshinActMapLayout
 		Text->SetColorAndOpacity(FSlateColor(AshinUiStyle::Ink()));
 		Text->SetAutoWrapText(true);
 		return Text;
-	}
-
-	FButtonStyle MakeButtonStyle()
-	{
-		const FLinearColor Fill = AshinUiStyle::Ink();
-		// The outline is always there: with one button the focus must be visible from the start.
-		FButtonStyle Style;
-		Style.SetNormal(FSlateRoundedBoxBrush(Fill, 10.0f, AshinUiStyle::Accent(), 4.0f));
-		Style.SetHovered(FSlateRoundedBoxBrush(Fill * 1.6f, 10.0f, AshinUiStyle::Accent(), 4.0f));
-		Style.SetPressed(FSlateRoundedBoxBrush(Fill * 0.6f, 10.0f, AshinUiStyle::Accent(), 4.0f));
-		Style.SetNormalPadding(FMargin(36.0f, 14.0f));
-		Style.SetPressedPadding(FMargin(36.0f, 14.0f));
-		return Style;
 	}
 }
 
@@ -72,7 +58,7 @@ void UAshinActMapScreen::Setup(const FString& Act, bool bBeforeAct)
 	Column->AddChildToVerticalBox(AshinActMapLayout::MakeText(*WidgetTree, Act + TEXT(".map.time"), 24.0f, false));
 
 	Button = WidgetTree->ConstructWidget<UButton>();
-	Button->SetStyle(AshinActMapLayout::MakeButtonStyle());
+	Button->SetStyle(AshinUiStyle::ButtonStyle(/*bFocused=*/true));
 	Button->OnClicked.AddDynamic(this, &UAshinActMapScreen::HandleClicked);
 	UTextBlock* Label = AshinActMapLayout::MakeText(*WidgetTree, bBeforeAct ? TEXT("common.start_act") : TEXT("common.back"), 26.0f, true);
 	Label->SetColorAndOpacity(FSlateColor(FLinearColor::White));
@@ -131,9 +117,9 @@ UWidget* UAshinActMapScreen::BuildMap(const FString& Act)
 	return Scale;
 }
 
-void UAshinActMapScreen::FocusButton()
+UWidget* UAshinActMapScreen::GetFocusTarget() const
 {
-	Button->SetKeyboardFocus();
+	return Button;
 }
 
 FReply UAshinActMapScreen::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)

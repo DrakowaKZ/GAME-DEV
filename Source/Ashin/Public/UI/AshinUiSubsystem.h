@@ -5,7 +5,7 @@
 #include "Subsystems/LocalPlayerSubsystem.h"
 #include "AshinUiSubsystem.generated.h"
 
-class UAshinActMapScreen;
+class UAshinPage;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAshinOnActConfirmed, FString, Act);
 
@@ -30,7 +30,16 @@ public:
 
 	/** True while a full-screen page is open. */
 	UFUNCTION(BlueprintPure, Category = "Ashin|UI")
-	bool IsPageOpen() const { return MapScreen != nullptr; }
+	bool IsPageOpen() const { return Page != nullptr; }
+
+	/** Shows a page over the game and pauses it. Replaces the page that is open. */
+	void OpenPage(UAshinPage* NewPage);
+
+	/** Page on the screen, or null. */
+	const UAshinPage* GetPage() const { return Page; }
+
+	/** Closes the page and returns to the game. */
+	void ClosePage();
 
 	/** Fired once after "Начать акт". */
 	UPROPERTY(BlueprintAssignable, Category = "Ashin|UI")
@@ -44,11 +53,10 @@ public:
 
 private:
 	void OpenMap(const FString& Act, bool bBeforeAct);
-	void CloseMap();
 	void HandleMapClosed(FString Act, bool bBeforeAct);
 
 	UPROPERTY()
-	TObjectPtr<UAshinActMapScreen> MapScreen;
+	TObjectPtr<UAshinPage> Page;
 
 	/** True when this subsystem paused the game, not somebody before it. */
 	bool bPausedHere = false;

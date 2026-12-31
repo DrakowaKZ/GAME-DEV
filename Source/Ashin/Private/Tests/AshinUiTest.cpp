@@ -1,7 +1,9 @@
 #include "Core/Save/AshinCampaignSave.h"
+#include "Core/Save/AshinSaveSubsystem.h"
 #include "InputCoreTypes.h"
 #include "Misc/AutomationTest.h"
 #include "UI/AshinInputPrompt.h"
+#include "UI/AshinMenuSubsystem.h"
 #include "UI/AshinUiSettings.h"
 #include "UI/AshinUiSubsystem.h"
 #include "UI/AshinUiText.h"
@@ -66,6 +68,49 @@ bool FAshinUiTextScaleTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("largest"), Settings->GetTextScale(), 1.5f);
 	Settings->SetTextScale(0.2f);
 	TestEqual(TEXT("smallest"), Settings->GetTextScale(), 1.0f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAshinUiTextStepTest, "Ashin.UI.TextSizeButtonGoesRound", AshinUiTest::Flags)
+
+bool FAshinUiTextStepTest::RunTest(const FString& Parameters)
+{
+	UAshinUiSettings* Settings = NewObject<UAshinUiSettings>();
+	Settings->SetTextScale(1.0f);
+	for (const float Expected : { 1.25f, 1.5f, 1.0f })
+	{
+		Settings->StepTextScale();
+		TestEqual(TEXT("next size"), Settings->GetTextScale(), Expected);
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAshinUiLevelTest, "Ashin.UI.SceneOpensItsLevel", AshinUiTest::Flags)
+
+bool FAshinUiLevelTest::RunTest(const FString& Parameters)
+{
+	TestEqual(TEXT("scene of a record"), UAshinMenuSubsystem::LevelForScene(TEXT("act1.scene03")), FString(TEXT("/Game/Ashin/Maps/Act1/L_Act1_03")));
+	TestEqual(TEXT("new game"), UAshinMenuSubsystem::LevelForScene(FString()), FString(TEXT("/Game/Ashin/Maps/Act1/L_Act1_01")));
+	TestTrue(TEXT("not a scene"), UAshinMenuSubsystem::LevelForScene(TEXT("act1.cp2")).IsEmpty());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAshinUiSlotLabelTest, "Ashin.UI.SlotLabelTellsState", AshinUiTest::Flags)
+
+bool FAshinUiSlotLabelTest::RunTest(const FString& Parameters)
+{
+	TSet<FString> Labels;
+	for (const EAshinSlotState State : { EAshinSlotState::Empty, EAshinSlotState::Ready, EAshinSlotState::Recovered, EAshinSlotState::Unreadable, EAshinSlotState::NewerFormat })
+	{
+		FAshinSlotInfo Info;
+		Info.State = State;
+		Info.SavedAt = FDateTime(2026, 12, 31, 9, 10);
+		const FString Label = UAshinMenuSubsystem::SlotLabel(2, Info).ToString();
+		TestTrue(TEXT("slot number"), Label.Contains(TEXT("2")));
+		TestFalse(TEXT("no raw key or empty place"), Label.Contains(TEXT("slot.")) || Label.Contains(TEXT("{")));
+		Labels.Add(Label);
+	}
+	TestEqual(TEXT("every state reads differently"), Labels.Num(), 5);
 	return true;
 }
 
