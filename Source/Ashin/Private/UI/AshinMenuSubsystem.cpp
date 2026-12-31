@@ -46,7 +46,10 @@ FText UAshinMenuSubsystem::SlotLabel(int32 Slot, const FAshinSlotInfo& Info)
 	const FText Number = FText::AsNumber(Slot);
 	const auto Dated = [&Info, &Number](const TCHAR* Key)
 	{
-		return FText::Format(AshinUiText::Get(Key), Number, FText::AsDateTime(Info.SavedAt, EDateTimeStyle::Short, EDateTimeStyle::Short));
+		// Whole minutes: the two clock readings differ by a moment.
+		const FTimespan ToLocal = FTimespan::FromMinutes(FMath::RoundToDouble((FDateTime::Now() - FDateTime::UtcNow()).GetTotalMinutes()));
+		const FString Date = (Info.SavedAt + ToLocal).ToString(*AshinUiText::Get(TEXT("slot.date_format")).ToString());
+		return FText::Format(AshinUiText::Get(Key), Number, FText::FromString(Date));
 	};
 	switch (Info.State)
 	{

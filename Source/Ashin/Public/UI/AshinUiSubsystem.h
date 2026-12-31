@@ -5,6 +5,8 @@
 #include "Subsystems/LocalPlayerSubsystem.h"
 #include "AshinUiSubsystem.generated.h"
 
+class UAshinCombatComponent;
+class UAshinCombatHud;
 class UAshinPage;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAshinOnActConfirmed, FString, Act);
@@ -41,6 +43,9 @@ public:
 	/** Closes the page and returns to the game. */
 	void ClosePage();
 
+	/** Shows this hero's health during fights. The hero calls it when the player takes control. */
+	void AttachHero(UAshinCombatComponent* InHero);
+
 	/** Fired once after "Начать акт". */
 	UPROPERTY(BlueprintAssignable, Category = "Ashin|UI")
 	FAshinOnActConfirmed OnActConfirmed;
@@ -57,6 +62,11 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UAshinPage> Page;
+
+	UPROPERTY()
+	TObjectPtr<UAshinCombatHud> CombatHud;
+
+	TWeakObjectPtr<UAshinCombatComponent> Hero;
 
 	/** True when this subsystem paused the game, not somebody before it. */
 	bool bPausedHere = false;

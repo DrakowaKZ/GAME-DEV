@@ -1,11 +1,13 @@
 #include "UI/AshinUiSubsystem.h"
 
 #include "AshinLog.h"
+#include "Combat/AshinCombatComponent.h"
 #include "Core/Progress/AshinProgressSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/PlayerController.h"
 #include "UI/AshinActMapScreen.h"
+#include "UI/AshinCombatHud.h"
 
 namespace AshinUiLayers
 {
@@ -90,6 +92,25 @@ void UAshinUiSubsystem::ClosePage()
 		Player->SetShowMouseCursor(false);
 	}
 	bPausedHere = false;
+	// The page may have changed the text size: draw the combat screen again.
+	AttachHero(Hero.Get());
+}
+
+void UAshinUiSubsystem::AttachHero(UAshinCombatComponent* InHero)
+{
+	if (CombatHud)
+	{
+		CombatHud->RemoveFromParent();
+		CombatHud = nullptr;
+	}
+	Hero = InHero;
+	APlayerController* Player = GetLocalPlayer()->GetPlayerController(nullptr);
+	if (InHero && Player)
+	{
+		CombatHud = CreateWidget<UAshinCombatHud>(Player, UAshinCombatHud::StaticClass());
+		CombatHud->Setup(*InHero);
+		CombatHud->AddToViewport();
+	}
 }
 
 void UAshinUiSubsystem::HandleMapClosed(FString Act, bool bBeforeAct)

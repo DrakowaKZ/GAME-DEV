@@ -17,6 +17,7 @@
 #include "Player/AshinInputSubsystem.h"
 #include "Player/AshinMovementComponent.h"
 #include "UI/AshinMenuSubsystem.h"
+#include "UI/AshinUiSubsystem.h"
 #include "World/AshinInteractable.h"
 
 namespace
@@ -130,6 +131,7 @@ void AAshinCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 	Bindings->BindAction(Actions->Staff.Get(), ETriggerEvent::Started, this, &AAshinCharacter::OnStaff);
 	Bindings->BindAction(Actions->Pause.Get(), ETriggerEvent::Started, this, &AAshinCharacter::OnPause);
 	Input->SetGameplayInputEnabled(true);
+	PlayerController->GetLocalPlayer()->GetSubsystem<UAshinUiSubsystem>()->AttachHero(Combat);
 }
 
 void AAshinCharacter::OnMove(const FInputActionValue& Value)

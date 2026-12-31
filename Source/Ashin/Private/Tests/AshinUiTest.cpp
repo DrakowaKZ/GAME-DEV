@@ -2,6 +2,7 @@
 #include "Core/Save/AshinSaveSubsystem.h"
 #include "InputCoreTypes.h"
 #include "Misc/AutomationTest.h"
+#include "UI/AshinCombatHud.h"
 #include "UI/AshinInputPrompt.h"
 #include "UI/AshinMenuSubsystem.h"
 #include "UI/AshinUiSettings.h"
@@ -111,6 +112,26 @@ bool FAshinUiSlotLabelTest::RunTest(const FString& Parameters)
 		Labels.Add(Label);
 	}
 	TestEqual(TEXT("every state reads differently"), Labels.Num(), 5);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAshinUiHealthMarkTest, "Ashin.UI.HealthMarksFollowHits", AshinUiTest::Flags)
+
+bool FAshinUiHealthMarkTest::RunTest(const FString& Parameters)
+{
+	using EMark = EAshinHealthMark;
+	const auto Check = [this](const TCHAR* What, int32 Current, int32 Previous, bool bFresh, const TArray<EMark>& Expected)
+	{
+		for (int32 Division = 0; Division < Expected.Num(); ++Division)
+		{
+			TestTrue(What, UAshinCombatHud::MarkFor(Division, Current, Previous, bFresh) == Expected[Division]);
+		}
+	};
+	Check(TEXT("whole"), 4, 4, false, { EMark::Full, EMark::Full, EMark::Full, EMark::Full });
+	Check(TEXT("just hit"), 3, 4, true, { EMark::Full, EMark::Full, EMark::Full, EMark::JustLost });
+	Check(TEXT("a moment later"), 3, 4, false, { EMark::Full, EMark::Full, EMark::Full, EMark::Empty });
+	Check(TEXT("second hit"), 2, 3, true, { EMark::Full, EMark::Full, EMark::JustLost, EMark::Empty });
+	Check(TEXT("defeated"), 0, 1, true, { EMark::JustLost, EMark::Empty, EMark::Empty, EMark::Empty });
 	return true;
 }
 

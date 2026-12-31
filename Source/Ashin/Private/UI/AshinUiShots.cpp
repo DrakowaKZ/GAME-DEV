@@ -3,12 +3,16 @@
 // Files: Saved/Screenshots/AshinUI/<height>_<screen>_<text size>.png. The game quits at the end.
 
 #include "AshinLog.h"
+#include "Combat/AshinCombatComponent.h"
 #include "CommonInputSubsystem.h"
 #include "Containers/Ticker.h"
+#include "Core/Progress/AshinProgressSubsystem.h"
 #include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
+#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformMisc.h"
@@ -44,10 +48,45 @@ namespace AshinUiShots
 		return *Player.GetSubsystem<UAshinMenuSubsystem>();
 	}
 
+	UAshinCombatComponent* Combat(ULocalPlayer& Player)
+	{
+		const APlayerController* Controller = Player.GetPlayerController(nullptr);
+		const APawn* Pawn = Controller ? Controller->GetPawn() : nullptr;
+		return Pawn ? Pawn->FindComponentByClass<UAshinCombatComponent>() : nullptr;
+	}
+
+	/** Combat screen with the staff and the roll learned, and right after a hit if asked. */
+	void OpenFight(ULocalPlayer& Player, bool bHit)
+	{
+		Ui(Player).ClosePage();
+		UAshinCombatComponent* Hero = Combat(Player);
+		if (!Hero)
+		{
+			UE_LOG(LogAshin, Error, TEXT("Ashin.UiShots: no hero, so no combat screen. Start it without another game mode."));
+			return;
+		}
+		UAshinProgressSubsystem* Progress = Player.GetGameInstance()->GetSubsystem<UAshinProgressSubsystem>();
+		Progress->AddFact(FGameplayTag::RequestGameplayTag(TEXT("act1.item.staff")));
+		Progress->AddFact(FGameplayTag::RequestGameplayTag(TEXT("act1.ability.roll")));
+		Hero->SetInCombat(true);
+		Ui(Player).AttachHero(Hero);
+		if (bHit)
+		{
+			Hero->ReceiveAttack(Hero->GetOwner()->GetActorLocation().X + 100.0f);
+			// The mark of a fresh hit lasts under a second of game time: hold it for the picture.
+			Player.GetPlayerController(nullptr)->SetPause(true);
+		}
+	}
+
 	/** Shows the sling prompt with the hero's own keys. */
 	void OpenPrompt(ULocalPlayer& Player, ECommonInputType Device)
 	{
 		Ui(Player).ClosePage();
+		Player.GetPlayerController(nullptr)->SetPause(false);
+		if (UAshinCombatComponent* Hero = Combat(Player))
+		{
+			Hero->SetInCombat(false);
+		}
 		UAshinInputSubsystem* Input = Player.GetSubsystem<UAshinInputSubsystem>();
 		Input->SetGameplayInputEnabled(true);
 		UCommonInputSubsystem::Get(&Player)->SetCurrentInputType(Device);
@@ -68,6 +107,8 @@ namespace AshinUiShots
 		{ TEXT("menu_start_150"), 1.5f, [](ULocalPlayer& Player) { Menus(Player).ShowStartMenu(); } },
 		{ TEXT("menu_slots_150"), 1.5f, [](ULocalPlayer& Player) { Menus(Player).ShowNewGame(); } },
 		{ TEXT("menu_pause_150"), 1.5f, [](ULocalPlayer& Player) { Ui(Player).ClosePage(); Menus(Player).TogglePause(); } },
+		{ TEXT("fight_100"), 1.0f, [](ULocalPlayer& Player) { OpenFight(Player, false); } },
+		{ TEXT("fight_hit_150"), 1.5f, [](ULocalPlayer& Player) { OpenFight(Player, true); } },
 		{ TEXT("prompt_keyboard_150"), 1.5f, [](ULocalPlayer& Player) { OpenPrompt(Player, ECommonInputType::MouseAndKeyboard); } },
 		{ TEXT("prompt_gamepad_150"), 1.5f, [](ULocalPlayer& Player) { OpenPrompt(Player, ECommonInputType::Gamepad); } },
 	};
