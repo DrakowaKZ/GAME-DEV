@@ -6,6 +6,7 @@
 #include "GameFramework/Actor.h"
 #include "BozGurd.generated.h"
 
+class UAshinSoundEventComponent;
 class USkeletalMeshComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FBozGurdOnStateChanged, EBozGurdState, NewState);
@@ -63,6 +64,10 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "Boz Gurd")
 	TObjectPtr<USkeletalMeshComponent> Mesh;
+
+	/** Voices every signal: the sound bank has an entry for each companion.signal tag. */
+	UPROPERTY(VisibleAnywhere, Category = "Boz Gurd")
+	TObjectPtr<UAshinSoundEventComponent> Voice;
 
 	UPROPERTY(EditInstanceOnly, Category = "Boz Gurd")
 	TObjectPtr<ABozGurdRoute> Route;

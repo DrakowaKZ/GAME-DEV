@@ -1,6 +1,7 @@
 #include "Companion/BozGurd.h"
 
 #include "AshinLog.h"
+#include "Audio/AshinSoundEventComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "DrawDebugHelpers.h"
 #include "Engine/World.h"
@@ -21,11 +22,13 @@ ABozGurd::ABozGurd()
 	Mesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Mesh"));
 	Mesh->SetupAttachment(GetRootComponent());
 	Mesh->SetCollisionProfileName(TEXT("NoCollision"));
+	Voice = CreateDefaultSubobject<UAshinSoundEventComponent>(TEXT("Voice"));
 }
 
 void ABozGurd::BeginPlay()
 {
 	Super::BeginPlay();
+	OnSignal.AddDynamic(Voice, &UAshinSoundEventComponent::PlayEvent);
 
 	if (!Route)
 	{
