@@ -127,9 +127,10 @@ void UAshinCombatHud::DrawHealth()
 	const FVector2D Size = AshinCombatHudLayout::DivisionSize * static_cast<double>(UAshinUiSettings::Get().GetTextScale());
 	for (int32 Index = 0; Index < Divisions.Num(); ++Index)
 	{
-		Divisions[Index]->SetBrush(AshinCombatHudLayout::Brush(MarkFor(Index, ShownHealth, PreviousHealth, bHit)));
-		// A new brush brings its own size.
-		Divisions[Index]->SetDesiredSizeOverride(Size);
+		FSlateBrush Brush = AshinCombatHudLayout::Brush(MarkFor(Index, ShownHealth, PreviousHealth, bHit));
+		// In the brush, because UImage::SetDesiredSizeOverride is lost before the widget is on the screen.
+		Brush.SetImageSize(Size);
+		Divisions[Index]->SetBrush(Brush);
 	}
 }
 

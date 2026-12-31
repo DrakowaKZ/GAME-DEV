@@ -45,6 +45,9 @@ private:
 	const TArray<FAshinCard>& GetCards();
 
 	void Open(FAshinMenuContent Content, int32 FocusedItem = 0);
+
+	/** Lets the journal button close the book from this page, whatever key it is. */
+	void AddToBook(UAshinPage& Page);
 	void CloseJournal();
 
 	/** Read once, when the book is first opened. */

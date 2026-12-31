@@ -19,6 +19,46 @@ void UAshinPage::TakeInput()
 	}
 }
 
+void UAshinPage::SetCloseKeys(TArray<FKey> Keys, TFunction<void()> Close)
+{
+	CloseKeys = MoveTemp(Keys);
+	CloseAction = MoveTemp(Close);
+}
+
+TFunction<void()> UAshinPage::FindKeyAction(const FKey& Key)
+{
+	return CloseKeys.Contains(Key) ? CloseAction : TFunction<void()>();
+}
+
+FReply UAshinPage::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
+{
+	if (!FindKeyAction(InKeyEvent.GetKey()))
+	{
+		return Super::NativeOnKeyDown(InGeometry, InKeyEvent);
+	}
+	// A repeat may come from the press that opened the page.
+	if (!InKeyEvent.IsRepeat())
+	{
+		PressedKey = InKeyEvent.GetKey();
+	}
+	return FReply::Handled();
+}
+
+FReply UAshinPage::NativeOnKeyUp(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
+{
+	if (!PressedKey.IsValid() || InKeyEvent.GetKey() != PressedKey)
+	{
+		return Super::NativeOnKeyUp(InGeometry, InKeyEvent);
+	}
+	PressedKey = FKey();
+	// Held here: the action may replace this page.
+	if (const TFunction<void()> Action = FindKeyAction(InKeyEvent.GetKey()))
+	{
+		Action();
+	}
+	return FReply::Handled();
+}
+
 void UAshinPage::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);

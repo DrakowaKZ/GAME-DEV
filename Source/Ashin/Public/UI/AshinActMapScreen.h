@@ -27,7 +27,7 @@ public:
 
 protected:
 	virtual UWidget* GetFocusTarget() const override;
-	virtual FReply NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent) override;
+	virtual TFunction<void()> FindKeyAction(const FKey& Key) override;
 
 private:
 	UFUNCTION()

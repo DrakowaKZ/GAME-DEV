@@ -31,10 +31,6 @@ struct FAshinMenuContent
 
 	/** Escape, B or Menu on the gamepad. Empty when there is nowhere to go back to. */
 	TFunction<void()> Back;
-
-	/** Keys that leave all pages at once, and what they do. */
-	TArray<FKey> CloseKeys;
-	TFunction<void()> Close;
 };
 
 /** A button that knows its place in the menu. */
@@ -69,7 +65,7 @@ public:
 
 protected:
 	virtual UWidget* GetFocusTarget() const override;
-	virtual FReply NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent) override;
+	virtual TFunction<void()> FindKeyAction(const FKey& Key) override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
 private:

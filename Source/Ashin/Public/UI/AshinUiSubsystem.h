@@ -30,8 +30,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Ashin|UI")
 	void ShowMapFromBook(const FString& Act);
 
-	/** Shows an open map over the book; its button calls Back. */
-	void OpenBookMap(const FString& Act, TFunction<void()> Back);
+	/** Shows an open map over the book; its button calls Back. Returns the page, or null if it could not open. */
+	UAshinPage* OpenBookMap(const FString& Act, TFunction<void()> Back);
 
 	/** True while a full-screen page is open. */
 	UFUNCTION(BlueprintPure, Category = "Ashin|UI")

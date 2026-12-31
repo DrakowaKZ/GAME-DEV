@@ -122,15 +122,13 @@ UWidget* UAshinActMapScreen::GetFocusTarget() const
 	return Button;
 }
 
-FReply UAshinActMapScreen::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
+TFunction<void()> UAshinActMapScreen::FindKeyAction(const FKey& Key)
 {
-	const FKey Key = InKeyEvent.GetKey();
 	if (bGoesBack && (Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right))
 	{
-		HandleClicked();
-		return FReply::Handled();
+		return [this] { HandleClicked(); };
 	}
-	return Super::NativeOnKeyDown(InGeometry, InKeyEvent);
+	return Super::FindKeyAction(Key);
 }
 
 void UAshinActMapScreen::HandleClicked()

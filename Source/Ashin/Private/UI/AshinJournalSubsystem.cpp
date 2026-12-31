@@ -92,7 +92,11 @@ void UAshinJournalSubsystem::ShowSection(const FString& Section, int32 FocusedIt
 		{
 			Page.Items.Add({ AshinJournal::CardTitle(Card), [this, Act, Section, Item]
 			{
-				GetLocalPlayer()->GetSubsystem<UAshinUiSubsystem>()->OpenBookMap(Act, [this, Section, Item] { ShowSection(Section, Item); });
+				UAshinUiSubsystem* Ui = GetLocalPlayer()->GetSubsystem<UAshinUiSubsystem>();
+				if (UAshinPage* Map = Ui->OpenBookMap(Act, [this, Section, Item] { ShowSection(Section, Item); }))
+				{
+					AddToBook(*Map);
+				}
 			} });
 		}
 		else
@@ -252,18 +256,21 @@ void UAshinJournalSubsystem::Open(FAshinMenuContent Content, int32 FocusedItem)
 	{
 		return;
 	}
-	// The journal button closes the book from any of its pages, whatever key it is.
+	UAshinMenuPage* Page = CreateWidget<UAshinMenuPage>(Player, UAshinMenuPage::StaticClass());
+	Page->Setup(MoveTemp(Content), FocusedItem);
+	AddToBook(*Page);
+	GetLocalPlayer()->GetSubsystem<UAshinUiSubsystem>()->OpenPage(Page);
+}
+
+void UAshinJournalSubsystem::AddToBook(UAshinPage& Page)
+{
+	JournalPage = &Page;
 	const UAshinInputSubsystem* Input = GetLocalPlayer()->GetSubsystem<UAshinInputSubsystem>();
 	const UEnhancedInputLocalPlayerSubsystem* Keys = GetLocalPlayer()->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>();
 	if (Input && Keys)
 	{
-		Content.CloseKeys = Keys->QueryKeysMappedToAction(Input->GetActions()->Journal.Get());
-		Content.Close = [this] { CloseJournal(); };
+		Page.SetCloseKeys(Keys->QueryKeysMappedToAction(Input->GetActions()->Journal.Get()), [this] { CloseJournal(); });
 	}
-	UAshinMenuPage* Page = CreateWidget<UAshinMenuPage>(Player, UAshinMenuPage::StaticClass());
-	Page->Setup(MoveTemp(Content), FocusedItem);
-	JournalPage = Page;
-	GetLocalPlayer()->GetSubsystem<UAshinUiSubsystem>()->OpenPage(Page);
 }
 
 void UAshinJournalSubsystem::CloseJournal()

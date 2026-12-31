@@ -111,25 +111,18 @@ UWidget* UAshinMenuPage::GetFocusTarget() const
 	return Buttons.IsValidIndex(Focused) ? Buttons[Focused] : nullptr;
 }
 
-FReply UAshinMenuPage::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
+TFunction<void()> UAshinMenuPage::FindKeyAction(const FKey& Key)
 {
-	const FKey Key = InKeyEvent.GetKey();
-	if (Content.Close && Content.CloseKeys.Contains(Key) && !InKeyEvent.IsRepeat())
-	{
-		const TFunction<void()> Close = Content.Close;
-		Close();
-		return FReply::Handled();
-	}
 	const bool bBackKey = Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right || Key == EKeys::Gamepad_Special_Right;
-	if (bBackKey && Content.Back && !InKeyEvent.IsRepeat())
+	if (bBackKey && Content.Back)
 	{
-		// Copied: the action may replace this page.
-		const TFunction<void()> Back = Content.Back;
-		PlayMenuSound(TEXT("audio.ui.click"));
-		Back();
-		return FReply::Handled();
+		return [this, Back = Content.Back]
+		{
+			PlayMenuSound(TEXT("audio.ui.click"));
+			Back();
+		};
 	}
-	return Super::NativeOnKeyDown(InGeometry, InKeyEvent);
+	return Super::FindKeyAction(Key);
 }
 
 void UAshinMenuPage::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)

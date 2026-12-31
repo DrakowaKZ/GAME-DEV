@@ -42,9 +42,10 @@ void UAshinUiSubsystem::ShowMapFromBook(const FString& Act)
 	OpenBookMap(Act, [this] { ClosePage(); });
 }
 
-void UAshinUiSubsystem::OpenBookMap(const FString& Act, TFunction<void()> Back)
+UAshinPage* UAshinUiSubsystem::OpenBookMap(const FString& Act, TFunction<void()> Back)
 {
 	OpenMap(Act, /*bBeforeAct=*/false, MoveTemp(Back));
+	return Page;
 }
 
 void UAshinUiSubsystem::OpenMap(const FString& Act, bool bBeforeAct, TFunction<void()> OnButton)
