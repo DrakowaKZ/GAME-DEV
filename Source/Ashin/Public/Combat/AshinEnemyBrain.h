@@ -25,6 +25,9 @@ struct FAshinEnemySenses
  *   Recovery -> Idle         pause finished, the attack hurt the hero and the enemy opens only after a miss
  *   Vulnerable -> Idle       open window finished
  *   Vulnerable -> Defeated   last hit
+ *   Vulnerable -> Grounded   airborne enemy, sling hit that was not the last
+ *   Grounded -> Idle         it takes off again
+ *   Grounded -> Defeated     last hit, staff or sling
  * At most one transition per Tick, so every state is seen even on a slow frame.
  */
 class ASHIN_API FAshinEnemyBrain

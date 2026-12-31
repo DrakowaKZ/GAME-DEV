@@ -307,4 +307,55 @@ bool FAshinSentinelMissTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAshinWhirlCycleTest, "Ashin.Combat.Enemy.DustWhirlCycle", AshinCombatEnemyTest::Flags)
+
+bool FAshinWhirlCycleTest::RunTest(const FString& Parameters)
+{
+	using namespace AshinCombatEnemyTest;
+	FAshinEnemyBrain Brain(FAshinEnemyTuning::DustWhirl());
+	const FAshinEnemySenses Senses = HeroInSight();
+
+	TimeUntil(Brain, EAshinEnemyState::Telegraph, Senses);
+	TestTrue(TEXT("1.0 s of preparation"), IsNear(TimeUntil(Brain, EAshinEnemyState::Attack, Senses), 1.0f));
+	TestTrue(TEXT("0.8 s of gust"), IsNear(TimeUntil(Brain, EAshinEnemyState::Vulnerable, Senses), 0.8f));
+	TestTrue(TEXT("1.6 s for the throw"), IsNear(TimeUntil(Brain, EAshinEnemyState::Telegraph, Senses), 1.6f));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAshinWhirlStaffTest, "Ashin.Combat.Enemy.DustWhirlSlingThenStaff", AshinCombatEnemyTest::Flags)
+
+bool FAshinWhirlStaffTest::RunTest(const FString& Parameters)
+{
+	using namespace AshinCombatEnemyTest;
+	FAshinEnemyBrain Brain(FAshinEnemyTuning::DustWhirl());
+	const FAshinEnemySenses Senses = HeroInSight();
+
+	TimeUntil(Brain, EAshinEnemyState::Telegraph, Senses);
+	TestEqual(TEXT("closed centre stops the stone"), Brain.ReceiveHit(EAshinWeapon::Sling), EAshinHitResult::Blocked);
+	TimeUntil(Brain, EAshinEnemyState::Vulnerable, Senses);
+	TestEqual(TEXT("staff does nothing to it in the air"), Brain.ReceiveHit(EAshinWeapon::Staff), EAshinHitResult::Blocked);
+	TestEqual(TEXT("stone hits the open centre"), Brain.ReceiveHit(EAshinWeapon::Sling), EAshinHitResult::Damaged);
+	TestEqual(TEXT("it comes down"), Brain.GetState(), EAshinEnemyState::Grounded);
+	TestEqual(TEXT("staff finishes it"), Brain.ReceiveHit(EAshinWeapon::Staff), EAshinHitResult::Defeated);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAshinWhirlSecondStoneTest, "Ashin.Combat.Enemy.DustWhirlTakesOffAndFallsToASecondStone", AshinCombatEnemyTest::Flags)
+
+bool FAshinWhirlSecondStoneTest::RunTest(const FString& Parameters)
+{
+	using namespace AshinCombatEnemyTest;
+	FAshinEnemyBrain Brain(FAshinEnemyTuning::DustWhirl());
+	const FAshinEnemySenses Senses = HeroInSight();
+
+	TimeUntil(Brain, EAshinEnemyState::Vulnerable, Senses);
+	Brain.ReceiveHit(EAshinWeapon::Sling);
+	TestEqual(TEXT("down"), Brain.GetState(), EAshinEnemyState::Grounded);
+	TestTrue(TEXT("down for 1.6 s"), IsNear(TimeUntil(Brain, EAshinEnemyState::Telegraph, Senses), 1.6f));
+	TestEqual(TEXT("damage stays"), Brain.GetStamina(), 1);
+	TimeUntil(Brain, EAshinEnemyState::Vulnerable, Senses);
+	TestEqual(TEXT("second stone finishes it"), Brain.ReceiveHit(EAshinWeapon::Sling), EAshinHitResult::Defeated);
+	return true;
+}
+
 #endif

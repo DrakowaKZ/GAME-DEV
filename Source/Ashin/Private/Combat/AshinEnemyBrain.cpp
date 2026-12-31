@@ -67,6 +67,7 @@ void FAshinEnemyBrain::Tick(float DeltaSeconds, const FAshinEnemySenses& Senses)
 		}
 		break;
 	case EAshinEnemyState::Vulnerable:
+	case EAshinEnemyState::Grounded:
 		EnterState(EAshinEnemyState::Idle);
 		break;
 	default:
@@ -74,13 +75,15 @@ void FAshinEnemyBrain::Tick(float DeltaSeconds, const FAshinEnemySenses& Senses)
 	}
 }
 
-EAshinHitResult FAshinEnemyBrain::ReceiveHit(EAshinWeapon /*Weapon*/, bool bFromFront)
+EAshinHitResult FAshinEnemyBrain::ReceiveHit(EAshinWeapon Weapon, bool bFromFront)
 {
 	if (State == EAshinEnemyState::Defeated)
 	{
 		return EAshinHitResult::Ignored;
 	}
-	if (State != EAshinEnemyState::Vulnerable || (Tuning.bFrontGuarded && bFromFront))
+	const bool bInAir = Tuning.bAirborne && State == EAshinEnemyState::Vulnerable;
+	const bool bOpen = State == EAshinEnemyState::Vulnerable || State == EAshinEnemyState::Grounded;
+	if (!bOpen || (Tuning.bFrontGuarded && bFromFront) || (bInAir && Weapon != EAshinWeapon::Sling))
 	{
 		return EAshinHitResult::Blocked;
 	}
@@ -88,6 +91,10 @@ EAshinHitResult FAshinEnemyBrain::ReceiveHit(EAshinWeapon /*Weapon*/, bool bFrom
 	--Stamina;
 	if (Stamina > 0)
 	{
+		if (bInAir)
+		{
+			EnterState(EAshinEnemyState::Grounded);
+		}
 		return EAshinHitResult::Damaged;
 	}
 	EnterState(EAshinEnemyState::Defeated);
@@ -118,6 +125,8 @@ float FAshinEnemyBrain::GetStateSeconds() const
 		return Tuning.RecoverySeconds;
 	case EAshinEnemyState::Vulnerable:
 		return Tuning.OpenSeconds;
+	case EAshinEnemyState::Grounded:
+		return Tuning.GroundedSeconds;
 	default:
 		return 0.0f;
 	}

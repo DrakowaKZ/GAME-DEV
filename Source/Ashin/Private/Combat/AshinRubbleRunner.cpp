@@ -6,6 +6,7 @@ AAshinRubbleRunner::AAshinRubbleRunner()
 {
 	// The rig is 66 cm tall and about 76 cm long.
 	Body->InitCapsuleSize(33.0f, 33.0f);
+	CardFact = TEXT("act1.card.rubble_runner");
 	MeshAsset = FSoftObjectPath(TEXT("/Game/Ashin/Characters/RubbleRunner/Imported/SK_RubbleRunner.SK_RubbleRunner"));
 }
 
