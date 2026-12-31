@@ -173,3 +173,8 @@ $RECYCLE.BIN/
 # the project root. Anchored so a reports/ folder elsewhere stays tracked.
 /reports/
 /test-results/
+
+# === ASHIN: character art stays out of this public repository ===
+# tools/import/import_act1.py recreates Imported/ from the FBX files on disk.
+/SourceArt/
+/Content/Ashin/Characters/*/Imported/

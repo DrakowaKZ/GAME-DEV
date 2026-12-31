@@ -25,3 +25,32 @@ framework:
 # here. `/project-settings --local <key>=<value>` writes there; `/project-settings <key>=<value>`
 # edits this file. See `.claude/docs/config-resolution.md` for the full
 # precedence order.
+
+engine:
+  name: "Unreal"
+  version: "5.9"
+  language: "C++"
+  rendering: "Lumen + Nanite (deferred)"
+  physics: "Chaos"
+
+specialists:
+  code: "unreal-specialist"
+  shader: "unreal-specialist"
+  ui: "ue-umg-specialist"
+  additional: ["ue-gas-specialist", "ue-blueprint-specialist", "ue-replication-specialist"]
+
+naming:
+  classes: PascalCase
+  variables: PascalCase
+  constants: SCREAMING_SNAKE   # UNVERIFIED: not sourceable from docs/engine-reference/unreal/; confirm before relying on it
+  signals: "PascalCase On<Event>"
+  files: PascalCase
+  scenes: PascalCase
+
+commands:
+  # UE_ROOT is an environment variable with the engine folder; it differs per machine.
+  # The editor build and the tests ran on Windows with 5.9.0; build (packaging), run and smoke have not.
+  build: '"$UE_ROOT/Engine/Binaries/DotNET/AutomationTool/AutomationTool.exe" BuildCookRun -project="$(pwd -W 2>/dev/null || pwd)/Ashin.uproject" -platform=Win64 -build -cook'
+  test: '"$UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$(pwd -W 2>/dev/null || pwd)/Ashin.uproject" -ExecCmds="Automation RunTests Ashin.; Quit" -unattended -nullrhi -stdout -FullStdOutLogOutput'
+  run: '"$UE_ROOT/Engine/Binaries/Win64/UnrealEditor.exe" "$(pwd -W 2>/dev/null || pwd)/Ashin.uproject" -game -windowed -ResX=1280 -ResY=720'
+  smoke: '"$UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$(pwd -W 2>/dev/null || pwd)/Ashin.uproject" -game -nullrhi -unattended -stdout -ExecCmds="Quit"'
