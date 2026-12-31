@@ -64,14 +64,12 @@ void UAshinUiSubsystem::OpenPage(UAshinPage* NewPage)
 	Page = NewPage;
 	Page->AddToViewport(AshinUiLayers::Page);
 
-	APlayerController* Player = Page->GetOwningPlayer();
 	if (!bReplaces)
 	{
+		APlayerController* Player = Page->GetOwningPlayer();
 		bPausedHere = !Player->IsPaused() && Player->SetPause(true);
 	}
-	Player->SetInputMode(FInputModeUIOnly());
-	Player->SetShowMouseCursor(true);
-	Page->TakeFocus();
+	Page->TakeInput();
 }
 
 void UAshinUiSubsystem::ClosePage()
