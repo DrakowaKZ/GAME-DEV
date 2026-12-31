@@ -89,9 +89,25 @@ class BlockoutPlanTest(unittest.TestCase):
         self.assertLess(x["pickup"], x["barrier"])
         self.assertLess(x["barrier"], x["checkpoint"])
 
-    def test_scene_with_river_is_refused_until_its_actors_exist(self):
-        with self.assertRaises(ValueError):
-            plan_scene(LAYOUT["scenes"][2])
+    def test_plank_solves_the_crossing_only_at_the_shoal(self):
+        plan = plan_scene(LAYOUT["scenes"][2])
+        section = next(a for a in plan["actors"] if a["type"] == "plank")
+        self.assertEqual([slot["label"] for slot in section["slots"] if slot["correct"]], ["Slot_plank_shoal"])
+        self.assertEqual(len(section["slots"]), 2)
+        self.assertFalse([b for b in plan["boxes"] if "plank" in b["label"]], "the plank must not also be a fixed block")
+
+    def test_water_returns_to_the_dry_bank_and_does_not_touch_who_stands_on_a_support(self):
+        zone = next(a for a in plan_scene(LAYOUT["scenes"][2])["actors"] if a["label"] == "Water")
+        surface_z = zone["at"][2] + zone["extent"][2]
+        self.assertLess(surface_z, min(platform(LAYOUT, 3, name)["z"] for name in ("shore", "middle", "far", "plank_shoal")))
+        self.assertLess(zone["return_at"][0], platform(LAYOUT, 3, "water")["x0"])
+
+    def test_roll_is_learned_before_the_sentinel(self):
+        actors = plan_scene(LAYOUT["scenes"][2])["actors"]
+        learn = next(a for a in actors if a["type"] == "trigger")
+        arena = next(a for a in actors if a["type"] == "arena")
+        self.assertLess(learn["at"][0] + 50, arena["safe_at"][0])
+        self.assertLess(arena["safe_at"][0] + 30, arena["at"][0] - arena["extent"][0])
 
     def test_fight_covers_its_shelf_but_neither_the_bypass_nor_the_safe_point(self):
         scene = LAYOUT["scenes"][1]
@@ -104,7 +120,7 @@ class BlockoutPlanTest(unittest.TestCase):
         self.assertLess(arena["safe_at"][0] + 30, x - half_x)  # 30 is the hero's capsule radius
 
     def test_wolf_walks_the_main_path_and_every_stop_lies_on_it(self):
-        for scene in LAYOUT["scenes"][:2]:
+        for scene in LAYOUT["scenes"][:3]:
             wolf = next(a for a in plan_scene(scene)["actors"] if a["type"] == "wolf")
             xs = [point[0] for point in wolf["line"]]
             self.assertEqual(xs, sorted(xs))
@@ -127,7 +143,7 @@ class BlockoutPlanTest(unittest.TestCase):
         for name in os.listdir(folder):
             with open(os.path.join(folder, name), encoding="utf-8") as handle:
                 declared |= set(re.findall(r'Tag="([^"]+)"', handle.read()))
-        plans = [plan_scene(scene) for scene in LAYOUT["scenes"][:2]]
+        plans = [plan_scene(scene) for scene in LAYOUT["scenes"][:3]]
         used = {a["tag"] for plan in plans for a in plan["actors"] if "tag" in a}
         self.assertEqual(used - declared, set())
 

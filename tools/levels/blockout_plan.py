@@ -10,7 +10,8 @@ BARRIER_HEIGHT = 250  # above the 180 cm jump: only the staff opens the way
 ARENA_HEIGHT = 400   # above the shelf, higher than a jump, so the hero cannot leap out of the fight
 BACKDROP = 50000     # plain behind the level, so the view below the horizon is not black
 WOLF_LEAD_IN = 200   # the route starts this far before the first stop
-NOT_BUILT = {"plank", "hazard"}  # scene I.03 needs its own actors
+WATER_DEPTH = 100    # above the river bed; the surface stays below every bank
+SLOT_STEP = 80       # Ashin sets the plank from this far before its near end
 
 
 def surface(platform, x):
@@ -76,7 +77,7 @@ def wolf_route(scene, platforms):
 def arena(fight, platforms):
     """Fight zone over its shelf only: the bypass underneath must not start the fight."""
     floor, safe = platforms[fight["on"]], platforms[fight["safe_on"]]
-    safe_x = (safe["x0"] + safe["x1"]) / 2
+    safe_x = fight.get("safe_x", (safe["x0"] + safe["x1"]) / 2)
     return {
         "type": "arena", "label": "Arena_" + fight["fact"].rsplit(".", 1)[1], "tag": fight["fact"], "enemy": fight["enemy"],
         "at": ((fight["x0"] + fight["x1"]) / 2, 0, floor["z"] + ARENA_HEIGHT / 2),
@@ -86,16 +87,41 @@ def arena(fight, platforms):
     }
 
 
+def plank(scene, platforms):
+    """The movable bridge section and its slots, or None. The task point stands on the correct place."""
+    places = [p for p in scene["platforms"] if p["kind"] == "plank"]
+    if not places:
+        return None
+    home = next(p for p in scene["points"] if p["kind"] == "item" and "fact" not in p)
+    task = next(p for p in scene["points"] if p["kind"] == "task" and p["on"] in {place["id"] for place in places})
+    size = {(p["x1"] - p["x0"], DEPTH, p["thickness"]) for p in places}
+    if len(size) != 1:
+        raise ValueError(f"{scene['id']}: the plank must have the same size at every place")
+    size = size.pop()
+    return {
+        "type": "plank", "label": "Plank", "tag": task["fact"], "size": size,
+        "at": (home["x"], 0, surface(platforms[home["on"]], home["x"]) + size[2] / 2),
+        "slots": [{"label": "Slot_" + p["id"], "at": (p["x0"] - SLOT_STEP, 0, p["z"] + CAPSULE_HALF),
+                   "plank_at": platform_box(p, 0)["center"], "correct": p["id"] == task["on"]} for p in places],
+    }
+
+
+def water(scene, platforms, hazard):
+    """Fall zone over the river bed that returns Ashin to the dry bank."""
+    bank = platforms[next(link["b"] for link in scene["links"] if link["a"] == hazard["id"] and link["how"] == "respawn")]
+    x = bank["x1"] - 200
+    return {"type": "fall_zone", "label": "Water",
+            "at": ((hazard["x0"] + hazard["x1"]) / 2, 0, hazard["z"] + WATER_DEPTH / 2),
+            "extent": ((hazard["x1"] - hazard["x0"]) / 2, DEPTH / 2, WATER_DEPTH / 2),
+            "return_at": (x, 0, surface(bank, x) + CAPSULE_HALF + SPAWN_LIFT)}
+
+
 def plan_scene(scene):
     """Return {"boxes": [...], "actors": [...], "skipped": [...]} in scene coordinates."""
-    unsupported = [p["id"] for p in scene["platforms"] if p["kind"] in NOT_BUILT]
-    if unsupported:
-        raise ValueError(f"{scene['id']}: no actor yet for {', '.join(unsupported)}")
-
     platforms = {p["id"]: p for p in scene["platforms"]}
     lowest = min(min(p["z"], p["z1"]) for p in scene["platforms"])
     bottom = lowest - FLOOR
-    boxes = [dict(platform_box(p, bottom), label=f"Block_{p['id']}") for p in scene["platforms"]]
+    boxes = [dict(platform_box(p, bottom), label=f"Block_{p['id']}") for p in scene["platforms"] if p["kind"] != "plank"]
     boxes.append({"label": "Backdrop", "center": (scene["length"] / 2, -(DEPTH + BACKDROP) / 2, bottom - 50),
                   "size": (scene["length"] + BACKDROP, BACKDROP, 100), "pitch": 0.0})
 
@@ -112,6 +138,11 @@ def plan_scene(scene):
     wolf = wolf_route(scene, platforms)
     if wolf:
         actors.append(wolf)
+    section = plank(scene, platforms)
+    if section:
+        actors.append(section)
+    actors += [water(scene, platforms, p) for p in scene["platforms"] if p["kind"] == "hazard"]
+
     for point in scene["points"]:
         x, z = point["x"], surface(platforms[point["on"]], point["x"])
         standing = z + CAPSULE_HALF + SPAWN_LIFT
@@ -126,6 +157,11 @@ def plan_scene(scene):
         elif point.get("fact") == "act1.task.rubble_barrier":
             actors.append({"type": "barrier", "label": "RubbleBarrier", "at": (x, 0, z + BARRIER_HEIGHT / 2),
                            "size": (100, DEPTH, BARRIER_HEIGHT), "tag": point["fact"]})
+        elif point.get("fact", "").startswith("act1.ability."):
+            actors.append({"type": "trigger", "label": "Learn_" + point["fact"].rsplit(".", 1)[1],
+                           "at": (x, 0, z + ARENA_HEIGHT / 2), "tag": point["fact"]})
+        elif section and (point["kind"] == "item" or point.get("fact") == section["tag"]):
+            pass  # part of the plank
         elif not (point["kind"] == "enemy" or (point["kind"] == "wolf" and wolf)):
             skipped.append(f"{point['kind']} at x={x}")
 

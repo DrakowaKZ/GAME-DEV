@@ -124,17 +124,17 @@
     {"a": "water", "b": "shore", "how": "respawn", "role": "return"}
    ],
    "combat": [
-    {"id": "act1.scene03.sentinel", "x0": 5600, "x1": 6700, "on": "far", "enemy_x": 6250, "safe_on": "far", "frame": 1100}
+    {"id": "act1.scene03.sentinel", "x0": 5600, "x1": 6700, "on": "far", "enemy_x": 6250, "safe_on": "far", "safe_x": 5400, "frame": 1100, "enemy": "AshinFlintSentinel", "fact": "act1.encounter.flint_sentinel"}
    ],
    "points": [
     {"kind": "item", "x": 800, "on": "shore"},
     {"kind": "wrong", "x": 3050, "on": "plank_deep"},
-    {"kind": "task", "x": 3450, "on": "plank_shoal", "task": "act1.scene03.plank"},
+    {"kind": "task", "x": 3450, "on": "plank_shoal", "task": "act1.scene03.plank", "fact": "act1.task.plank"},
     {"kind": "note", "x": 4020, "on": "middle"},
     {"kind": "note", "x": 4450, "on": "far"},
-    {"kind": "learn", "x": 5000, "on": "far", "task": "act1.scene03.roll"},
+    {"kind": "learn", "x": 5000, "on": "far", "task": "act1.scene03.roll", "fact": "act1.ability.roll"},
     {"kind": "enemy", "x": 6250, "on": "far"},
-    {"kind": "wolf", "x": 7900, "on": "far"}
+    {"kind": "wolf", "x": 7900, "on": "far", "signal": "companion.signal.call", "look_x": 8400}
    ],
    "group_route": [],
    "origin_x": 15600,

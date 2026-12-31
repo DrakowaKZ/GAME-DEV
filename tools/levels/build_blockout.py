@@ -34,7 +34,8 @@ def gameplay_tag(name):
 
 def missing_class(item):
     """Name of a C++ class the actor needs and this build does not have, or None."""
-    needed = {"arena": ["AshinCombatArena", item.get("enemy")], "wolf": ["BozGurd", "BozGurdRoute"]}
+    needed = {"plank": ["AshinPlank", "AshinPlankSlot"], "trigger": ["AshinFactTrigger"],
+              "arena": ["AshinCombatArena", item.get("enemy")], "wolf": ["BozGurd", "BozGurdRoute"]}
     return next((name for name in needed.get(item["type"], []) if not hasattr(unreal, name)), None)
 
 
@@ -77,6 +78,20 @@ class Builder:
         elif kind == "fall_zone":
             actor = self.spawn(unreal.AshinFallZone, item["label"], at)
             actor.get_component_by_class(unreal.BoxComponent).set_box_extent(unreal.Vector(*item["extent"]))
+            if "return_at" in item:
+                actor.set_editor_property("return_point", self.spawn(unreal.TargetPoint, item["label"] + "_Return", item["return_at"]))
+        elif kind == "trigger":
+            self.spawn(unreal.AshinFactTrigger, item["label"], at).set_editor_property("fact", gameplay_tag(item["tag"]))
+        elif kind == "plank":
+            plank = self.spawn(unreal.AshinPlank, item["label"], at)
+            self.set_cube(plank, item["size"])
+            plank.set_editor_property("fact", gameplay_tag(item["tag"]))
+            for place in item["slots"]:
+                slot = self.spawn(unreal.AshinPlankSlot, place["label"], place["at"])
+                slot.set_editor_property("plank", plank)
+                slot.set_editor_property("plank_offset", unreal.Vector(*(p - s for p, s in zip(place["plank_at"], place["at"]))))
+                if place["correct"]:
+                    plank.set_editor_property("correct_slot", slot)
         elif kind == "arena":
             enemy = self.spawn(getattr(unreal, item["enemy"]), item["label"] + "_Enemy", item["enemy_at"])
             actor = self.spawn(unreal.AshinCombatArena, item["label"], at)
@@ -130,12 +145,12 @@ class Builder:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--scene", type=int, default=1, choices=range(1, 9))
+    parser.add_argument("--scene", type=int, default=1, choices=(1, 2, 3))  # later scenes need actors that do not exist yet
     number = parser.parse_args().scene
 
     with open(os.path.join(HERE, "act1_layout.json"), encoding="utf-8") as handle:
         scene = next(s for s in json.load(handle)["scenes"] if s["id"] == f"act1.scene{number:02d}")
-    plan = plan_scene(scene)  # before touching the map: an unsupported scene must not leave it half built
+    plan = plan_scene(scene)  # before touching the map, so that a bad layout does not leave it half built
 
     levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     path = f"{MAPS}/{scene['map']}"
