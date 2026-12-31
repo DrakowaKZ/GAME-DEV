@@ -2,6 +2,7 @@
 
 #include "AshinLog.h"
 #include "Camera/CameraComponent.h"
+#include "Combat/AshinCombatComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Core/Progress/AshinProgressSubsystem.h"
@@ -41,6 +42,8 @@ AAshinCharacter::AAshinCharacter(const FObjectInitializer& ObjectInitializer)
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
 	GetMesh()->SetRelativeLocation(FVector(0.f, 0.f, -CapsuleHalfHeight));
 
+	Combat = CreateDefaultSubobject<UAshinCombatComponent>(TEXT("Combat"));
+
 	SideCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("SideCamera"));
 	SideCamera->SetupAttachment(GetRootComponent());
 	SideCamera->SetUsingAbsoluteLocation(true);
@@ -55,6 +58,8 @@ UAshinMovementComponent* AAshinCharacter::GetAshinMovement() const
 
 void AAshinCharacter::BeginPlay()
 {
+	Combat->RollElapsedSource.BindUObject(GetAshinMovement(), &UAshinMovementComponent::GetRollElapsed);
+	Combat->OnHurt.AddUniqueDynamic(this, &AAshinCharacter::OnHurt);
 	Super::BeginPlay();
 
 	if (FPackageName::DoesPackageExist(BodyMesh.GetLongPackageName()))
@@ -117,6 +122,7 @@ void AAshinCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 	Bindings->BindAction(Actions->Jump.Get(), ETriggerEvent::Completed, this, &AAshinCharacter::OnJumpReleased);
 	Bindings->BindAction(Actions->Interact.Get(), ETriggerEvent::Started, this, &AAshinCharacter::OnInteract);
 	Bindings->BindAction(Actions->Roll.Get(), ETriggerEvent::Started, this, &AAshinCharacter::OnRoll);
+	Bindings->BindAction(Actions->Staff.Get(), ETriggerEvent::Started, this, &AAshinCharacter::OnStaff);
 	Input->SetGameplayInputEnabled(true);
 }
 
@@ -140,10 +146,31 @@ void AAshinCharacter::OnRoll()
 	// Learned in scene I.03. An unknown tag would be a broken Config/Tags/Act1.ini, so let it be reported.
 	const FGameplayTag Ability = FGameplayTag::RequestGameplayTag(TEXT("act1.ability.roll"));
 	const UAshinProgressSubsystem* Progress = UGameInstance::GetSubsystem<UAshinProgressSubsystem>(GetGameInstance());
-	if (Progress && Progress->HasFact(Ability))
+	if (Progress && Progress->HasFact(Ability) && !Combat->IsAttacking())
 	{
 		GetAshinMovement()->TryRoll();
 	}
+}
+
+void AAshinCharacter::OnStaff()
+{
+	// Combat checks the staff itself. A lock covers scenes, a push and hanging on a ledge.
+	if (!GetAshinMovement()->IsMovementLocked())
+	{
+		Combat->TryStaffAttack();
+	}
+}
+
+void AAshinCharacter::OnHurt(int32 KnockbackDirection)
+{
+	const FAshinHeroCombatTuning& Tuning = Combat->GetTuning();
+	GetAshinMovement()->ApplyKnockback(KnockbackDirection, Tuning.KnockbackDistance, Tuning.KnockbackSeconds);
+}
+
+void AAshinCharacter::SetAssistMode(bool bEnabled)
+{
+	GetAshinMovement()->SetAssistMode(bEnabled);
+	Combat->SetAssistMode(bEnabled);
 }
 
 void AAshinCharacter::OnInteract()

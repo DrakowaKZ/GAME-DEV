@@ -5,12 +5,13 @@
 #include "Player/AshinCameraRig.h"
 #include "AshinCharacter.generated.h"
 
+class UAshinCombatComponent;
 class UAshinMovementComponent;
 class UCameraComponent;
 class USkeletalMesh;
 struct FInputActionValue;
 
-/** The hero: gameplay input, movement and the side camera. */
+/** The hero: gameplay input, movement, combat and the side camera. */
 UCLASS()
 class ASHIN_API AAshinCharacter : public ACharacter
 {
@@ -21,6 +22,13 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Ashin|Movement")
 	UAshinMovementComponent* GetAshinMovement() const;
+
+	UFUNCTION(BlueprintPure, Category = "Ashin|Combat")
+	UAshinCombatComponent* GetCombat() const { return Combat; }
+
+	/** Switches assist mode for the jump and for the roll protection. */
+	UFUNCTION(BlueprintCallable, Category = "Ashin|Movement")
+	void SetAssistMode(bool bEnabled);
 
 	/** Puts the hero at a safe point and moves the camera there without a pan. Facing is 1 or -1. */
 	UFUNCTION(BlueprintCallable, Category = "Ashin|Movement")
@@ -50,9 +58,15 @@ private:
 	void OnJumpReleased();
 	void OnInteract();
 	void OnRoll();
+	void OnStaff();
+	UFUNCTION()
+	void OnHurt(int32 KnockbackDirection);
 	FVector GetFeetLocation() const;
 	void PlaceCamera(const FVector& Center);
 	void PlaceBody(float WorldYaw);
+
+	UPROPERTY(VisibleAnywhere, Category = "Ashin")
+	TObjectPtr<UAshinCombatComponent> Combat;
 
 	UPROPERTY(VisibleAnywhere, Category = "Ashin")
 	TObjectPtr<UCameraComponent> SideCamera;
