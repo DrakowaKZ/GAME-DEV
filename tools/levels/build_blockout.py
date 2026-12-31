@@ -19,6 +19,7 @@ sys.path.insert(0, HERE)
 from blockout_plan import plan_scene  # noqa: E402
 
 MAPS = "/Game/Ashin/Maps/Act1"
+LAST_SCENE = 3  # built so far; the last one has no exit
 OWNED = "AshinBlockout"
 WOLF_MESH = "/Game/Ashin/Characters/BozGurd/Imported/SK_BozGurd"
 CUBE = "/Engine/BasicShapes/Cube"  # 100 cm side, pivot in the centre
@@ -34,7 +35,7 @@ def gameplay_tag(name):
 
 def missing_class(item):
     """Name of a C++ class the actor needs and this build does not have, or None."""
-    needed = {"plank": ["AshinPlank", "AshinPlankSlot"], "trigger": ["AshinFactTrigger"],
+    needed = {"plank": ["AshinPlank", "AshinPlankSlot"], "trigger": ["AshinFactTrigger"], "exit": ["AshinLevelExit"],
               "arena": ["AshinCombatArena", item.get("enemy")], "wolf": ["BozGurd", "BozGurdRoute"]}
     return next((name for name in needed.get(item["type"], []) if not hasattr(unreal, name)), None)
 
@@ -80,6 +81,10 @@ class Builder:
             actor.get_component_by_class(unreal.BoxComponent).set_box_extent(unreal.Vector(*item["extent"]))
             if "return_at" in item:
                 actor.set_editor_property("return_point", self.spawn(unreal.TargetPoint, item["label"] + "_Return", item["return_at"]))
+        elif kind == "exit":
+            actor = self.spawn(unreal.AshinLevelExit, item["label"], at)
+            actor.get_component_by_class(unreal.BoxComponent).set_box_extent(unreal.Vector(*item["extent"]))
+            actor.set_editor_property("next_map", item["map"])
         elif kind == "trigger":
             self.spawn(unreal.AshinFactTrigger, item["label"], at).set_editor_property("fact", gameplay_tag(item["tag"]))
         elif kind == "plank":
@@ -145,12 +150,14 @@ class Builder:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--scene", type=int, default=1, choices=(1, 2, 3))  # later scenes need actors that do not exist yet
+    parser.add_argument("--scene", type=int, default=1, choices=range(1, LAST_SCENE + 1))  # later scenes need actors that do not exist yet
     number = parser.parse_args().scene
 
     with open(os.path.join(HERE, "act1_layout.json"), encoding="utf-8") as handle:
-        scene = next(s for s in json.load(handle)["scenes"] if s["id"] == f"act1.scene{number:02d}")
-    plan = plan_scene(scene)  # before touching the map, so that a bad layout does not leave it half built
+        scenes = {s["id"]: s for s in json.load(handle)["scenes"]}
+    scene = scenes[f"act1.scene{number:02d}"]
+    next_map = f"{MAPS}/{scenes[f'act1.scene{number + 1:02d}']['map']}" if number < LAST_SCENE else None
+    plan = plan_scene(scene, next_map)  # before touching the map, so that a bad layout does not leave it half built
 
     levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     path = f"{MAPS}/{scene['map']}"

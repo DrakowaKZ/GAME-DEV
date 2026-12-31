@@ -9,6 +9,7 @@ SPAWN_LIFT = 5       # keeps the capsule off the floor so that a teleport is nev
 BARRIER_HEIGHT = 250  # above the 180 cm jump: only the staff opens the way
 ARENA_HEIGHT = 400   # above the shelf, higher than a jump, so the hero cannot leap out of the fight
 BACKDROP = 50000     # plain behind the level, so the view below the horizon is not black
+EXIT_GAP = 150       # the exit stands this far before the end wall
 EDGE_WIDTH = 1500    # end walls: wider than the camera sees past the hero, about 890 cm
 EDGE_HEIGHT = 600    # above the ground at that end; the impassable height in the jump metrics
 WOLF_LEAD_IN = 200   # the route starts this far before the first stop
@@ -118,7 +119,7 @@ def water(scene, platforms, hazard):
             "return_at": (x, 0, surface(bank, x) + CAPSULE_HALF + SPAWN_LIFT)}
 
 
-def plan_scene(scene):
+def plan_scene(scene, next_map=None):
     """Return {"boxes": [...], "actors": [...], "skipped": [...]} in scene coordinates."""
     platforms = {p["id"]: p for p in scene["platforms"]}
     lowest = min(min(p["z"], p["z1"]) for p in scene["platforms"])
@@ -173,6 +174,12 @@ def plan_scene(scene):
             pass  # part of the plank
         elif not (point["kind"] == "enemy" or (point["kind"] == "wolf" and wolf)):
             skipped.append(f"{point['kind']} at x={x}")
+
+    if next_map:
+        x = scene["length"] - EXIT_GAP
+        ground = max(surface(p, x) for p in scene["platforms"] if p["kind"] == "ground" and p["x0"] <= x <= p["x1"])
+        actors.append({"type": "exit", "label": "Exit", "at": (x, 0, ground + EDGE_HEIGHT / 2),
+                       "extent": (50, DEPTH / 2, EDGE_HEIGHT / 2), "map": next_map})
 
     # Safety net below the whole scene, wider than the ground so that nobody falls past it.
     actors.append({"type": "fall_zone", "label": "FallZone", "at": (scene["length"] / 2, 0, bottom - 400),

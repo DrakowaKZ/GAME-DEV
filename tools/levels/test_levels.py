@@ -145,6 +145,13 @@ class BlockoutPlanTest(unittest.TestCase):
             self.assertEqual(right["center"][0] - right["size"][0] / 2, scene["length"])
             self.assertGreater(left["size"][0], LAYOUT["metrics"]["camera_ahead"])
 
+    def test_exit_stands_after_everything_else_and_before_the_wall(self):
+        for scene in LAYOUT["scenes"][:2]:
+            exit_x = next(a for a in plan_scene(scene, "/Game/Next")["actors"] if a["type"] == "exit")["at"][0]
+            self.assertGreater(exit_x - 50, max(p["x"] for p in scene["points"]) + 100)
+            self.assertLess(exit_x + 50, scene["length"])
+        self.assertFalse([a for a in self.plan["actors"] if a["type"] == "exit"])
+
     def test_every_tag_used_is_declared(self):
         declared = set()
         folder = os.path.join(ROOT, "Config", "Tags")
