@@ -68,6 +68,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Ashin|Save")
 	FAshinSlotInfo GetSlotInfo(int32 Slot) const;
 
+	/** Slot being played, or 0 when the level was opened without one. */
+	UFUNCTION(BlueprintPure, Category = "Ashin|Save")
+	int32 GetCurrentSlot() const { return CurrentSlot; }
+
 	/** Slot for the "Continue" button: the most recently saved one, or 0 when there is none. */
 	UFUNCTION(BlueprintCallable, Category = "Ashin|Save")
 	int32 GetLatestSlot() const;

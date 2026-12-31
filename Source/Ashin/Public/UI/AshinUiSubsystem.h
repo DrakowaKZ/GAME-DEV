@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Audio/AshinVoiceSubsystem.h"
 #include "Core/Progress/AshinChapterProgress.h"
 #include "CoreMinimal.h"
 #include "Subsystems/LocalPlayerSubsystem.h"
@@ -8,6 +9,8 @@
 class UAshinCombatComponent;
 class UAshinCombatHud;
 class UAshinPage;
+class UAshinSubtitle;
+class UDataTable;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAshinOnActConfirmed, FString, Act);
 
@@ -49,6 +52,16 @@ public:
 	/** Shows this hero's health during fights. The hero calls it when the player takes control. */
 	void AttachHero(UAshinCombatComponent* InHero);
 
+	/** True if this line can be spoken: it is in the voice table and the sounds are installed. */
+	bool CanSpeak(FName Line);
+
+	/** Reads a line aloud over the open page, without a subtitle. Another page or closing this one stops it. */
+	void SpeakOnPage(FName Line);
+
+	/** Shows a subtitle in place of the previous one. Voice lines during play do it by themselves. */
+	void ShowSubtitle(const FText& Speaker, const FText& Text);
+	void HideSubtitle();
+
 	/** Fired once after "Начать акт". */
 	UPROPERTY(BlueprintAssignable, Category = "Ashin|UI")
 	FAshinOnActConfirmed OnActConfirmed;
@@ -62,6 +75,23 @@ public:
 private:
 	void OpenMap(const FString& Act, bool bBeforeAct, TFunction<void()> OnButton);
 	void ConfirmAct(const FString& Act);
+	UAshinVoiceSubsystem* GetVoice() const;
+	void StopPageLine();
+
+	UFUNCTION()
+	void HandleLineStarted(FName LineId, const FAshinVoiceLine& Line);
+
+	UFUNCTION()
+	void HandleLineEnded(FName LineId);
+
+	UPROPERTY()
+	TObjectPtr<UAshinSubtitle> Subtitle;
+
+	UPROPERTY()
+	TObjectPtr<UDataTable> VoiceTable;
+
+	/** Line started by SpeakOnPage and not ended yet. */
+	FName PageLine;
 
 	UPROPERTY()
 	TObjectPtr<UAshinPage> Page;

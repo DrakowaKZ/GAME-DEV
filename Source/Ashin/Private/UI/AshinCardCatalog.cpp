@@ -53,6 +53,8 @@ TArray<FAshinCard> AshinCardCatalog::Build(const FString& ListCsv, const FString
 		Card.Fact = Record.FindRef(TEXT("Fact"));
 		Card.Section = Record.FindRef(TEXT("Section"));
 		Card.Category = Record.FindRef(TEXT("Category"));
+		Card.Voice = Record.FindRef(TEXT("Voice"));
+		Card.Intro = Record.FindRef(TEXT("Intro"));
 		if (const AshinCardFiles::FRecord* Text = Texts.Find(Card.Fact))
 		{
 			Card.Short = Text->FindRef(TEXT("Short"));

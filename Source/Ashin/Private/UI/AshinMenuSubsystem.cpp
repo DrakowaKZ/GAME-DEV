@@ -1,15 +1,20 @@
 #include "UI/AshinMenuSubsystem.h"
 
 #include "AshinLog.h"
+#include "Audio/AshinVoiceSubsystem.h"
+#include "Combat/AshinCombatArena.h"
 #include "Core/Progress/AshinProgressSubsystem.h"
 #include "Core/Save/AshinSaveSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/PackageName.h"
+#include "Player/AshinCharacter.h"
+#include "TimerManager.h"
 #include "UI/AshinJournalSubsystem.h"
 #include "UI/AshinUiSettings.h"
 #include "UI/AshinUiSubsystem.h"
@@ -23,7 +28,10 @@ namespace AshinMenus
 
 	/** Places of the lines that return to the pause, to keep the focus on them. */
 	constexpr int32 PauseJournalItem = 1;
-	constexpr int32 PauseTextSizeItem = 2;
+	constexpr int32 PauseSettingsItem = 2;
+
+	/** Presses from the loudest voice to silence. */
+	constexpr int32 VolumeSteps = 4;
 
 	UAshinSaveSubsystem* Saves(const ULocalPlayer* Player)
 	{
@@ -83,8 +91,8 @@ void UAshinMenuSubsystem::ShowStart(int32 FocusedItem)
 		Menu.Items.Add({ AshinUiText::Get(TEXT("menu.continue")), [this, Latest] { Continue(Latest); } });
 	}
 	Menu.Items.Add({ AshinUiText::Get(TEXT("menu.new_game")), [this] { ShowNewGame(); } });
-	const int32 TextSizeIndex = Menu.Items.Num();
-	Menu.Items.Add(TextSizeItem([this, TextSizeIndex] { ShowStart(TextSizeIndex); }));
+	const int32 SettingsItem = Menu.Items.Num();
+	Menu.Items.Add({ AshinUiText::Get(TEXT("menu.settings")), [this, SettingsItem] { ShowSettings([this, SettingsItem] { ShowStart(SettingsItem); }); } });
 	Menu.Items.Add({ AshinUiText::Get(TEXT("menu.quit")), [this] { Quit(); } });
 	Open(MoveTemp(Menu), FocusedItem);
 }
@@ -111,7 +119,7 @@ void UAshinMenuSubsystem::ShowPause(int32 FocusedItem)
 	{
 		GetLocalPlayer()->GetSubsystem<UAshinJournalSubsystem>()->OpenFrom([this] { ShowPause(AshinMenus::PauseJournalItem); });
 	} });
-	Menu.Items.Add(TextSizeItem([this] { ShowPause(AshinMenus::PauseTextSizeItem); }));
+	Menu.Items.Add({ AshinUiText::Get(TEXT("menu.settings")), [this] { ShowSettings([this] { ShowPause(AshinMenus::PauseSettingsItem); }); } });
 	Menu.Items.Add({ AshinUiText::Get(TEXT("menu.to_start")), [this] { Leave([this] { OpenStartLevel(); }); } });
 	Menu.Items.Add({ AshinUiText::Get(TEXT("menu.quit")), [this] { Leave([this] { Quit(); }); } });
 	Menu.Back = [this] { CloseMenu(); };
@@ -259,14 +267,92 @@ void UAshinMenuSubsystem::CloseMenu()
 	GetLocalPlayer()->GetSubsystem<UAshinUiSubsystem>()->ClosePage();
 }
 
-FAshinMenuItem UAshinMenuSubsystem::TextSizeItem(TFunction<void()> Reopen) const
+void UAshinMenuSubsystem::ShowSettings(TFunction<void()> Return, int32 FocusedItem)
 {
-	const int32 Percent = FMath::RoundToInt32(UAshinUiSettings::Get().GetTextScale() * 100.0f);
-	return { FText::Format(AshinUiText::Get(TEXT("menu.text_size")), FText::AsNumber(Percent)), [Reopen = MoveTemp(Reopen)]
+	UAshinUiSettings& Settings = UAshinUiSettings::Get();
+	UAshinVoiceSubsystem* Voice = UGameInstance::GetSubsystem<UAshinVoiceSubsystem>(GetLocalPlayer()->GetGameInstance());
+	FAshinMenuContent Menu;
+	Menu.Title = AshinUiText::Get(TEXT("menu.settings"));
+	Menu.Body = AshinUiText::Get(TEXT("settings.help"));
+
+	// Every line changes one setting, keeps it and draws the page again.
+	const auto Add = [this, &Menu, &Return](const TCHAR* Key, const FText& Value, TFunction<void()> Change)
 	{
-		UAshinUiSettings& Settings = UAshinUiSettings::Get();
-		Settings.StepTextScale();
-		Settings.SaveConfig();
-		Reopen();
-	} };
+		const int32 Item = Menu.Items.Num();
+		Menu.Items.Add({ FText::Format(AshinUiText::Get(Key), Value), [this, Return, Item, Change = MoveTemp(Change)]
+		{
+			Change();
+			UAshinUiSettings::Get().SaveConfig();
+			ShowSettings(Return, Item);
+		} });
+	};
+	const auto OnOff = [](bool bOn) { return AshinUiText::Get(bOn ? TEXT("common.on") : TEXT("common.off")); };
+	const auto Percent = [](float Share) { return FText::AsNumber(FMath::RoundToInt32(Share * 100.0f)); };
+
+	Add(TEXT("menu.text_size"), Percent(Settings.GetTextScale()), [&Settings] { Settings.StepTextScale(); });
+	Add(TEXT("settings.assist"), OnOff(Settings.IsAssistOn()), [this, &Settings]
+	{
+		Settings.SetAssist(!Settings.IsAssistOn());
+		ApplyAssist();
+	});
+	Add(TEXT("settings.subtitles"), OnOff(Settings.AreSubtitlesOn()), [&Settings] { Settings.SetSubtitles(!Settings.AreSubtitlesOn()); });
+	Add(TEXT("settings.voice"), Percent(Voice->GetVoiceVolume()), [Voice] { Voice->SetVoiceVolume(NextVolume(Voice->GetVoiceVolume())); });
+	Menu.Items.Add({ AshinUiText::Get(TEXT("common.back")), Return });
+	Menu.Back = Return;
+	Open(MoveTemp(Menu), FocusedItem);
+}
+
+float UAshinMenuSubsystem::NextVolume(float Volume)
+{
+	return Volume <= 0.0f ? 1.0f : (FMath::CeilToInt32(Volume * AshinMenus::VolumeSteps) - 1) / static_cast<float>(AshinMenus::VolumeSteps);
+}
+
+void UAshinMenuSubsystem::HandleHeroReady()
+{
+	// The hero may be ready before the level begins play, when the game cannot be paused yet.
+	GetLocalPlayer()->GetWorld()->GetTimerManager().SetTimerForNextTick(this, &UAshinMenuSubsystem::OpenAct);
+}
+
+void UAshinMenuSubsystem::OpenAct()
+{
+	ApplyAssist();
+	UAshinUiSubsystem* Ui = GetLocalPlayer()->GetSubsystem<UAshinUiSubsystem>();
+	// A level opened without a slot is a check of the level: it starts at once.
+	if (AshinMenus::Saves(GetLocalPlayer())->GetCurrentSlot() == 0 || Ui->IsPageOpen())
+	{
+		return;
+	}
+	const UAshinProgressSubsystem* Progress = UGameInstance::GetSubsystem<UAshinProgressSubsystem>(GetLocalPlayer()->GetGameInstance());
+	const FGameplayTag Scene = Progress->GetSnapshot().Scene;
+	FString Act;
+	FString Number;
+	(Scene.IsValid() ? Scene.ToString() : FString(AshinMenus::FirstScene)).Split(TEXT(".scene"), &Act, &Number);
+	Ui->OnActConfirmed.AddUniqueDynamic(this, &UAshinMenuSubsystem::HandleActConfirmed);
+	if (!Ui->ShowMapBeforeAct(Act))
+	{
+		HandleActConfirmed(Act);
+	}
+}
+
+void UAshinMenuSubsystem::HandleActConfirmed(FString Act)
+{
+	GetLocalPlayer()->GetSubsystem<UAshinJournalSubsystem>()->ShowIntro(Act);
+}
+
+void UAshinMenuSubsystem::ApplyAssist() const
+{
+	const bool bAssist = UAshinUiSettings::Get().IsAssistOn();
+	const APlayerController* Player = GetLocalPlayer()->GetPlayerController(nullptr);
+	if (!Player)
+	{
+		return;
+	}
+	if (AAshinCharacter* Hero = Cast<AAshinCharacter>(Player->GetPawn()))
+	{
+		Hero->SetAssistMode(bAssist);
+	}
+	for (TActorIterator<AAshinCombatArena> Arena(Player->GetWorld()); Arena; ++Arena)
+	{
+		Arena->SetAssistMode(bAssist);
+	}
 }

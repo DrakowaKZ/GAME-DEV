@@ -14,6 +14,12 @@ struct ASHIN_API FAshinCard
 	/** evidence, legend or fiction; empty for maps. */
 	FString Category;
 
+	/** Row of the voice table that reads the short text. May be empty. */
+	FString Voice;
+
+	/** Act that shows this card before its first scene, such as act1. Empty for the others. */
+	FString Intro;
+
 	FString Short;
 	FString Long;
 	FString Place;

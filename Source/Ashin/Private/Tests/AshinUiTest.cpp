@@ -173,4 +173,29 @@ bool FAshinUiCardListTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAshinUiVolumeTest, "Ashin.UI.VoiceVolumeButtonGoesRound", AshinUiTest::Flags)
+
+bool FAshinUiVolumeTest::RunTest(const FString& Parameters)
+{
+	TestEqual(TEXT("one step down"), UAshinMenuSubsystem::NextVolume(1.0f), 0.75f);
+	TestEqual(TEXT("down to silence"), UAshinMenuSubsystem::NextVolume(0.25f), 0.0f);
+	TestEqual(TEXT("from silence to full"), UAshinMenuSubsystem::NextVolume(0.0f), 1.0f);
+	TestEqual(TEXT("a value between the steps"), UAshinMenuSubsystem::NextVolume(0.6f), 0.5f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAshinUiIntroTest, "Ashin.UI.Act1HasTwoIntroCards", AshinUiTest::Flags)
+
+bool FAshinUiIntroTest::RunTest(const FString& Parameters)
+{
+	// Spec, check PR-10: two introduction cards, Ashin first.
+	const TArray<FAshinCard> Intro = AshinCardCatalog::Load().FilterByPredicate([](const FAshinCard& Card) { return Card.Intro == TEXT("act1"); });
+	if (TestEqual(TEXT("cards"), Intro.Num(), 2))
+	{
+		TestEqual(TEXT("first"), Intro[0].Fact, FString(TEXT("act1.card.ashin")));
+		TestFalse(TEXT("both are read aloud"), Intro[0].Voice.IsEmpty() || Intro[1].Voice.IsEmpty());
+	}
+	return true;
+}
+
 #endif

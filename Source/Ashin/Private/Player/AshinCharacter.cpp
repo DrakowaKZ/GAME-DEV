@@ -136,6 +136,7 @@ void AAshinCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 	Bindings->BindAction(Actions->Pause.Get(), ETriggerEvent::Started, this, &AAshinCharacter::OnPause);
 	Input->SetGameplayInputEnabled(true);
 	PlayerController->GetLocalPlayer()->GetSubsystem<UAshinUiSubsystem>()->AttachHero(Combat);
+	PlayerController->GetLocalPlayer()->GetSubsystem<UAshinMenuSubsystem>()->HandleHeroReady();
 }
 
 void AAshinCharacter::OnMove(const FInputActionValue& Value)

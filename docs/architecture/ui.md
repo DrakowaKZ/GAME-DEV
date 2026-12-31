@@ -6,7 +6,8 @@
 
 | Событие | Вызов |
 |---|---|
-| Уровень акта готов, вступление ещё не началось | `UAshinUiSubsystem::ShowMapBeforeAct("act1")`. Если вернулось `true`, вступление начинать по `OnActConfirmed` |
+| Игрок вошёл в уровень | `UAshinMenuSubsystem::HandleHeroReady()`; у героя уже подключено. В игре из слота показывает карту акта и карточки знакомства, если их ещё не было. Уровень, открытый без слота, начинается сразу |
+| Реплика во время игры | `UAshinVoiceSubsystem::PlayLine`; субтитр появится сам |
 | Нажата кнопка паузы | `UAshinMenuSubsystem::TogglePause()`; у героя уже подключено |
 | Открыть карточку журнала | `UAshinProgressSubsystem::AddFact(act1.card.…)`. Больше ничего вызывать не нужно |
 | Нажата кнопка журнала | `UAshinJournalSubsystem::ToggleJournal()`; у героя уже подключено |

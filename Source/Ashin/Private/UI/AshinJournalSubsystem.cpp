@@ -1,5 +1,6 @@
 #include "UI/AshinJournalSubsystem.h"
 
+#include "Core/Progress/AshinProgressSubsystem.h"
 #include "Core/Save/AshinSaveSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
@@ -19,6 +20,12 @@ namespace AshinJournal
 	FText SectionTitle(const FString& Section)
 	{
 		return AshinUiText::Get(TEXT("journal.section.") + Section);
+	}
+
+	/** Invalid for a fact without a tag. */
+	FGameplayTag Tag(const FAshinCard& Card)
+	{
+		return FGameplayTag::RequestGameplayTag(FName(*Card.Fact), /*ErrorIfNotFound=*/false);
 	}
 
 	FText CardTitle(const FAshinCard& Card)
@@ -118,6 +125,28 @@ void UAshinJournalSubsystem::ShowSection(const FString& Section, int32 FocusedIt
 	Open(MoveTemp(Page), FocusedItem);
 }
 
+void UAshinJournalSubsystem::ShowIntro(const FString& Act)
+{
+	const FAshinCard* Next = GetCards().FindByPredicate([this, &Act](const FAshinCard& Card)
+	{
+		return Card.Intro == Act && !Card.Short.IsEmpty() && AshinJournal::Tag(Card).IsValid() && !IsOpened(Card);
+	});
+	UAshinUiSubsystem* Ui = GetLocalPlayer()->GetSubsystem<UAshinUiSubsystem>();
+	if (!Next)
+	{
+		Ui->ClosePage();
+		return;
+	}
+	FAshinMenuContent Content = CardPage(*Next, Next->Short);
+	Content.Items.Add({ AshinUiText::Get(TEXT("common.next")), [this, Act] { ShowIntro(Act); } });
+	if (ShowPage(MoveTemp(Content), 0))
+	{
+		// In the book from now on, even if the player quits here.
+		UGameInstance::GetSubsystem<UAshinProgressSubsystem>(GetLocalPlayer()->GetGameInstance())->AddFact(AshinJournal::Tag(*Next));
+		Ui->SpeakOnPage(FName(*Next->Voice));
+	}
+}
+
 void UAshinJournalSubsystem::ShowCard(const FString& Fact)
 {
 	const FAshinCard* Found = GetCards().FindByPredicate([&Fact](const FAshinCard& Each) { return Each.Fact == Fact; });
@@ -130,6 +159,11 @@ void UAshinJournalSubsystem::ShowCard(const FString& Fact)
 	if (!Card.Long.IsEmpty() || !Card.Place.IsEmpty() || !Card.Era.IsEmpty() || !Card.Source.IsEmpty())
 	{
 		Page.Items.Add({ AshinUiText::Get(TEXT("journal.more")), [this, Card] { ShowDetails(Card); } });
+	}
+	UAshinUiSubsystem* Ui = GetLocalPlayer()->GetSubsystem<UAshinUiSubsystem>();
+	if (const FName Line(*Card.Voice); Ui->CanSpeak(Line))
+	{
+		Page.Items.Add({ AshinUiText::Get(TEXT("journal.listen")), [Ui, Line] { Ui->SpeakOnPage(Line); } });
 	}
 	if (Card.HasQuestion())
 	{
@@ -232,12 +266,13 @@ FAshinMenuItem UAshinJournalSubsystem::BackItem(const TFunction<void()>& Back)
 
 TArray<FAshinCard> UAshinJournalSubsystem::OpenedCards(TFunctionRef<bool(const FAshinCard&)> Filter)
 {
-	const UAshinSaveSubsystem* Saves = UGameInstance::GetSubsystem<UAshinSaveSubsystem>(GetLocalPlayer()->GetGameInstance());
-	return GetCards().FilterByPredicate([Saves, &Filter](const FAshinCard& Card)
-	{
-		const FGameplayTag Fact = FGameplayTag::RequestGameplayTag(FName(*Card.Fact), /*ErrorIfNotFound=*/false);
-		return Fact.IsValid() && Saves->IsCardOpen(Fact) && Filter(Card);
-	});
+	return GetCards().FilterByPredicate([this, &Filter](const FAshinCard& Card) { return IsOpened(Card) && Filter(Card); });
+}
+
+bool UAshinJournalSubsystem::IsOpened(const FAshinCard& Card) const
+{
+	const FGameplayTag Fact = AshinJournal::Tag(Card);
+	return Fact.IsValid() && UGameInstance::GetSubsystem<UAshinSaveSubsystem>(GetLocalPlayer()->GetGameInstance())->IsCardOpen(Fact);
 }
 
 const TArray<FAshinCard>& UAshinJournalSubsystem::GetCards()
@@ -249,17 +284,25 @@ const TArray<FAshinCard>& UAshinJournalSubsystem::GetCards()
 	return Cards;
 }
 
-void UAshinJournalSubsystem::Open(FAshinMenuContent Content, int32 FocusedItem)
+UAshinMenuPage* UAshinJournalSubsystem::ShowPage(FAshinMenuContent Content, int32 FocusedItem)
 {
 	APlayerController* Player = GetLocalPlayer()->GetPlayerController(nullptr);
 	if (!Player)
 	{
-		return;
+		return nullptr;
 	}
 	UAshinMenuPage* Page = CreateWidget<UAshinMenuPage>(Player, UAshinMenuPage::StaticClass());
 	Page->Setup(MoveTemp(Content), FocusedItem);
-	AddToBook(*Page);
 	GetLocalPlayer()->GetSubsystem<UAshinUiSubsystem>()->OpenPage(Page);
+	return Page;
+}
+
+void UAshinJournalSubsystem::Open(FAshinMenuContent Content, int32 FocusedItem)
+{
+	if (UAshinMenuPage* Page = ShowPage(MoveTemp(Content), FocusedItem))
+	{
+		AddToBook(*Page);
+	}
 }
 
 void UAshinJournalSubsystem::AddToBook(UAshinPage& Page)

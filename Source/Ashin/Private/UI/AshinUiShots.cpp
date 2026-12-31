@@ -83,6 +83,7 @@ namespace AshinUiShots
 	void OpenPrompt(ULocalPlayer& Player, ECommonInputType Device)
 	{
 		Ui(Player).ClosePage();
+		Ui(Player).HideSubtitle();
 		Player.GetPlayerController(nullptr)->SetPause(false);
 		if (UAshinCombatComponent* Hero = Combat(Player))
 		{
@@ -115,6 +116,20 @@ namespace AshinUiShots
 		}
 	}
 
+	/** A long line over the game. */
+	void OpenSubtitle(ULocalPlayer& Player)
+	{
+		Player.GetPlayerController(nullptr)->SetPause(false);
+		Ui(Player).ClosePage();
+		for (const FAshinCard& Card : AshinCardCatalog::Load())
+		{
+			if (Card.Fact == TEXT("act1.card.name_on_stone"))
+			{
+				Ui(Player).ShowSubtitle(AshinUiText::Get(TEXT("card.") + Card.Fact), FText::FromString(Card.Short));
+			}
+		}
+	}
+
 	const FShot Shots[] = {
 		{ TEXT("map_start_100"), 1.0f, [](ULocalPlayer& Player) { Ui(Player).ShowMapBeforeAct(Act); } },
 		{ TEXT("map_start_150"), 1.5f, [](ULocalPlayer& Player) { Ui(Player).ShowMapBeforeAct(Act); } },
@@ -123,12 +138,15 @@ namespace AshinUiShots
 		{ TEXT("menu_start_150"), 1.5f, [](ULocalPlayer& Player) { Menus(Player).ShowStartMenu(); } },
 		{ TEXT("menu_slots_150"), 1.5f, [](ULocalPlayer& Player) { Menus(Player).ShowNewGame(); } },
 		{ TEXT("menu_pause_150"), 1.5f, [](ULocalPlayer& Player) { Ui(Player).ClosePage(); Menus(Player).TogglePause(); } },
+		{ TEXT("settings_150"), 1.5f, [](ULocalPlayer& Player) { Menus(Player).ShowSettings([] {}); } },
+		{ TEXT("intro_card_150"), 1.5f, [](ULocalPlayer& Player) { Journal(Player).ShowIntro(Act); } },
 		{ TEXT("journal_150"), 1.5f, [](ULocalPlayer& Player) { OpenAllCards(Player); Ui(Player).ClosePage(); Journal(Player).ToggleJournal(); } },
 		{ TEXT("journal_creatures_150"), 1.5f, [](ULocalPlayer& Player) { Journal(Player).ShowSection(TEXT("creatures")); } },
 		{ TEXT("journal_creatures_end_150"), 1.5f, [](ULocalPlayer& Player) { Journal(Player).ShowSection(TEXT("creatures"), 8); } },
 		{ TEXT("journal_card_150"), 1.5f, [](ULocalPlayer& Player) { Journal(Player).ShowCard(TEXT("act1.card.name_on_stone")); } },
 		{ TEXT("fight_100"), 1.0f, [](ULocalPlayer& Player) { OpenFight(Player, false); } },
 		{ TEXT("fight_hit_150"), 1.5f, [](ULocalPlayer& Player) { OpenFight(Player, true); } },
+		{ TEXT("subtitle_150"), 1.5f, OpenSubtitle },
 		{ TEXT("prompt_keyboard_150"), 1.5f, [](ULocalPlayer& Player) { OpenPrompt(Player, ECommonInputType::MouseAndKeyboard); } },
 		{ TEXT("prompt_gamepad_150"), 1.5f, [](ULocalPlayer& Player) { OpenPrompt(Player, ECommonInputType::Gamepad); } },
 	};

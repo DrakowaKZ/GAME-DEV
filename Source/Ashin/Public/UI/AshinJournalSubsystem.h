@@ -27,6 +27,9 @@ public:
 	/** Page with the opened entries of a section. */
 	void ShowSection(const FString& Section, int32 FocusedItem = 0);
 
+	/** Shows the cards that introduce an act, one by one, and opens them in the book. Skips the open ones. */
+	void ShowIntro(const FString& Act);
+
 	/** Short view of a card. */
 	void ShowCard(const FString& Fact);
 
@@ -44,7 +47,12 @@ private:
 	TArray<FAshinCard> OpenedCards(TFunctionRef<bool(const FAshinCard&)> Filter);
 	const TArray<FAshinCard>& GetCards();
 
+	/** Shows a page and returns it, or null without a player. */
+	UAshinMenuPage* ShowPage(FAshinMenuContent Content, int32 FocusedItem);
+
+	/** Shows a page of the book: the journal button closes it. */
 	void Open(FAshinMenuContent Content, int32 FocusedItem = 0);
+	bool IsOpened(const FAshinCard& Card) const;
 
 	/** Lets the journal button close the book from this page, whatever key it is. */
 	void AddToBook(UAshinPage& Page);

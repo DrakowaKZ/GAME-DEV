@@ -22,6 +22,18 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Ashin|UI")
 	void TogglePause();
 
+	/**
+	 * Call when the player takes control of the hero in a level; the hero does it. Applies the assist mode
+	 * and, in a game from a slot, shows the act map and the introduction cards that were not shown yet.
+	 */
+	void HandleHeroReady();
+
+	/** Text size, assist mode, subtitles and voice volume. Leaving the page calls Return. */
+	void ShowSettings(TFunction<void()> Return, int32 FocusedItem = 0);
+
+	/** Next voice volume: 100, 75, 50, 25, 0, then 100 again. */
+	static float NextVolume(float Volume);
+
 	/** Slots to begin a new game in. */
 	void ShowNewGame();
 
@@ -47,8 +59,11 @@ private:
 	void Open(FAshinMenuContent Content, int32 FocusedItem = 0);
 	void CloseMenu();
 
-	/** Text size line. Reopen draws the same menu again in the new size. */
-	FAshinMenuItem TextSizeItem(TFunction<void()> Reopen) const;
+	void OpenAct();
+	void ApplyAssist() const;
+
+	UFUNCTION()
+	void HandleActConfirmed(FString Act);
 
 	/** The pause page, to tell it from other pages on the screen. */
 	TWeakObjectPtr<const UAshinPage> PausePage;
