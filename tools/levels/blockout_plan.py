@@ -126,7 +126,13 @@ def plan_scene(scene, next_map=None):
     bottom = lowest - FLOOR
     boxes = [dict(platform_box(p, bottom), label=f"Block_{p['id']}") for p in scene["platforms"] if p["kind"] != "plank"]
     boxes.append({"label": "Backdrop", "center": (scene["length"] / 2, -(DEPTH + BACKDROP) / 2, bottom - 50),
-                  "size": (scene["length"] + BACKDROP, BACKDROP, 100), "pitch": 0.0})
+                  "size": (scene["length"] + BACKDROP, BACKDROP, 100), "pitch": 0.0, "color": "Plain"})
+
+    for p in scene["platforms"]:
+        if p["kind"] == "hazard":
+            # Only a picture: the fall zone of the same size does the work.
+            boxes.append({"label": "WaterSurface", "center": ((p["x0"] + p["x1"]) / 2, 0, p["z"] + WATER_DEPTH / 2),
+                          "size": (p["x1"] - p["x0"], DEPTH, WATER_DEPTH), "pitch": 0.0, "color": "Water", "solid": False})
 
     # Walls at both ends hide the void and stop Ashin from walking off the map.
     for label, x, side in (("Edge_left", 0, -1), ("Edge_right", scene["length"], 1)):

@@ -22,6 +22,8 @@ MAPS = "/Game/Ashin/Maps/Act1"
 LAST_SCENE = 3  # built so far; the last one has no exit
 OWNED = "AshinBlockout"
 WOLF_MESH = "/Game/Ashin/Characters/BozGurd/Imported/SK_BozGurd"
+PAINT = "/Engine/BasicShapes/BasicShapeMaterial"
+COLORS = {"Plain": (0.30, 0.34, 0.22), "Water": (0.02, 0.18, 0.42), "Wood": (0.40, 0.20, 0.07), "Rubble": (0.35, 0.10, 0.05)}
 CUBE = "/Engine/BasicShapes/Cube"  # 100 cm side, pivot in the centre
 
 
@@ -31,6 +33,22 @@ def gameplay_tag(name):
     if not unreal.GameplayTagLibrary.is_gameplay_tag_valid(tag):
         raise RuntimeError(f"unknown gameplay tag {name}; see Config/Tags")
     return tag
+
+
+def paint(name):
+    """Plain coloured material next to the maps, created on the first use."""
+    folder, asset = f"{MAPS}/Blockout", f"MI_Blockout{name}"
+    path = f"{folder}/{asset}"
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        return unreal.load_asset(path)
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    material = tools.create_asset(asset, folder, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    library = unreal.MaterialEditingLibrary
+    library.set_material_instance_parent(material, unreal.load_asset(PAINT))
+    library.set_material_instance_vector_parameter_value(material, "Color", unreal.LinearColor(*COLORS[name], 1.0))
+    if not unreal.EditorAssetLibrary.save_asset(path):
+        raise RuntimeError(f"could not save {path}")
+    return material
 
 
 def missing_class(item):
@@ -55,13 +73,18 @@ class Builder:
         self.count += 1
         return actor
 
-    def set_cube(self, actor, size):
-        actor.get_component_by_class(unreal.StaticMeshComponent).set_static_mesh(self.cube)
+    def set_cube(self, actor, size, color=None):
+        mesh = actor.get_component_by_class(unreal.StaticMeshComponent)
+        mesh.set_static_mesh(self.cube)
+        if color:
+            mesh.set_material(0, paint(color))
         actor.set_actor_scale3d(unreal.Vector(*(side / 100 for side in size)))
 
     def box(self, item):
         actor = self.spawn(unreal.StaticMeshActor, item["label"], item["center"], item["pitch"])
-        self.set_cube(actor, item["size"])
+        self.set_cube(actor, item["size"], item.get("color"))
+        if not item.get("solid", True):
+            actor.get_component_by_class(unreal.StaticMeshComponent).set_collision_profile_name("NoCollision")
 
     def gameplay(self, item):
         kind, at = item["type"], item["at"]
@@ -74,7 +97,7 @@ class Builder:
         elif kind in ("pickup", "barrier"):
             cls = unreal.AshinPickup if kind == "pickup" else unreal.AshinRubbleBarrier
             actor = self.spawn(cls, item["label"], at)
-            self.set_cube(actor, item["size"])
+            self.set_cube(actor, item["size"], "Wood" if kind == "pickup" else "Rubble")
             actor.set_editor_property("fact", gameplay_tag(item["tag"]))
         elif kind == "fall_zone":
             actor = self.spawn(unreal.AshinFallZone, item["label"], at)
@@ -89,7 +112,7 @@ class Builder:
             self.spawn(unreal.AshinFactTrigger, item["label"], at).set_editor_property("fact", gameplay_tag(item["tag"]))
         elif kind == "plank":
             plank = self.spawn(unreal.AshinPlank, item["label"], at)
-            self.set_cube(plank, item["size"])
+            self.set_cube(plank, item["size"], "Wood")
             plank.set_editor_property("fact", gameplay_tag(item["tag"]))
             for place in item["slots"]:
                 slot = self.spawn(unreal.AshinPlankSlot, place["label"], place["at"])

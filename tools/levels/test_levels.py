@@ -100,6 +100,9 @@ class BlockoutPlanTest(unittest.TestCase):
         zone = next(a for a in plan_scene(LAYOUT["scenes"][2])["actors"] if a["label"] == "Water")
         surface_z = zone["at"][2] + zone["extent"][2]
         self.assertLess(surface_z, min(platform(LAYOUT, 3, name)["z"] for name in ("shore", "middle", "far", "plank_shoal")))
+        picture = next(b for b in plan_scene(LAYOUT["scenes"][2])["boxes"] if b["label"] == "WaterSurface")
+        self.assertFalse(picture["solid"])
+        self.assertEqual(picture["center"][2] + picture["size"][2] / 2, surface_z)
         self.assertLess(zone["return_at"][0], platform(LAYOUT, 3, "water")["x0"])
 
     def test_roll_is_learned_before_the_sentinel(self):
