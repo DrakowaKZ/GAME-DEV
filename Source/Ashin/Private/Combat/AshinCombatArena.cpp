@@ -7,7 +7,6 @@
 #include "Components/BoxComponent.h"
 #include "Core/Progress/AshinProgressSubsystem.h"
 #include "Engine/GameInstance.h"
-#include "GameFramework/PawnMovementComponent.h"
 #include "GameFramework/Pawn.h"
 
 AAshinCombatArena::AAshinCombatArena()
@@ -123,16 +122,10 @@ void AAshinCombatArena::RestartAttempt()
 	// Released first, so the end of the overlap caused by the teleport is not taken for walking out.
 	ReleaseHero();
 
+	// TeleportTo, because the hero stops, turns and cuts the camera only on a teleport.
 	AActor* HeroActor = HeroCombat->GetOwner();
-	if (const APawn* HeroPawn = Cast<APawn>(HeroActor))
-	{
-		if (UPawnMovementComponent* Movement = HeroPawn->GetMovementComponent())
-		{
-			Movement->StopMovementImmediately();
-		}
-	}
-	HeroActor->SetActorLocationAndRotation(
-		SafePoint->GetComponentLocation(), SafePoint->GetComponentRotation(), /*bSweep=*/false, nullptr, ETeleportType::TeleportPhysics);
+	HeroActor->TeleportTo(
+		SafePoint->GetComponentLocation(), SafePoint->GetComponentRotation(), /*bIsATest=*/false, /*bNoCheck=*/true);
 	HeroCombat->RefillHealth();
 	OnCombatEnded.Broadcast(false);
 
@@ -241,6 +234,11 @@ void AAshinCombatArena::ReleaseHero()
 	{
 		HeroCombat->OnDefeated.RemoveDynamic(this, &AAshinCombatArena::HandleHeroDefeated);
 		HeroCombat->SetInCombat(false);
+		// A loaded save or an unloaded level cancels the pending return; Ashin must not stay defeated after it.
+		if (HeroCombat->GetHealth() <= 0)
+		{
+			HeroCombat->RefillHealth();
+		}
 	}
 	Hero.Reset();
 }
