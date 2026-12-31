@@ -137,6 +137,14 @@ class BlockoutPlanTest(unittest.TestCase):
         box = next(b for b in self.plan["boxes"] if b["label"] == "Backdrop")
         self.assertEqual(box["center"][1] + box["size"][1] / 2, -200)
 
+    def test_end_walls_close_the_map_and_cover_what_the_camera_sees_past_it(self):
+        for scene in LAYOUT["scenes"][:3]:
+            walls = {b["label"]: b for b in plan_scene(scene)["boxes"] if b["label"].startswith("Edge_")}
+            left, right = walls["Edge_left"], walls["Edge_right"]
+            self.assertEqual(left["center"][0] + left["size"][0] / 2, 0)
+            self.assertEqual(right["center"][0] - right["size"][0] / 2, scene["length"])
+            self.assertGreater(left["size"][0], LAYOUT["metrics"]["camera_ahead"])
+
     def test_every_tag_used_is_declared(self):
         declared = set()
         folder = os.path.join(ROOT, "Config", "Tags")

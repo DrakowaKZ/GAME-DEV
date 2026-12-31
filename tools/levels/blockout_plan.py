@@ -9,6 +9,8 @@ SPAWN_LIFT = 5       # keeps the capsule off the floor so that a teleport is nev
 BARRIER_HEIGHT = 250  # above the 180 cm jump: only the staff opens the way
 ARENA_HEIGHT = 400   # above the shelf, higher than a jump, so the hero cannot leap out of the fight
 BACKDROP = 50000     # plain behind the level, so the view below the horizon is not black
+EDGE_WIDTH = 1500    # end walls: wider than the camera sees past the hero, about 890 cm
+EDGE_HEIGHT = 600    # above the ground at that end; the impassable height in the jump metrics
 WOLF_LEAD_IN = 200   # the route starts this far before the first stop
 WATER_DEPTH = 100    # above the river bed; the surface stays below every bank
 SLOT_STEP = 80       # Ashin sets the plank from this far before its near end
@@ -124,6 +126,13 @@ def plan_scene(scene):
     boxes = [dict(platform_box(p, bottom), label=f"Block_{p['id']}") for p in scene["platforms"] if p["kind"] != "plank"]
     boxes.append({"label": "Backdrop", "center": (scene["length"] / 2, -(DEPTH + BACKDROP) / 2, bottom - 50),
                   "size": (scene["length"] + BACKDROP, BACKDROP, 100), "pitch": 0.0})
+
+    # Walls at both ends hide the void and stop Ashin from walking off the map.
+    for label, x, side in (("Edge_left", 0, -1), ("Edge_right", scene["length"], 1)):
+        ground = max(surface(p, x) for p in scene["platforms"] if p["kind"] == "ground" and p["x0"] <= x <= p["x1"])
+        top = ground + EDGE_HEIGHT
+        boxes.append({"label": label, "center": (x + side * EDGE_WIDTH / 2, 0, (top + bottom) / 2),
+                      "size": (EDGE_WIDTH, DEPTH, top - bottom), "pitch": 0.0})
 
     actors, skipped = [], []
     if not any(p["kind"] == "start" for p in scene["points"]):

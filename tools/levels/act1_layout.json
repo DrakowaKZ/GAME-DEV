@@ -4,7 +4,7 @@
  "status": "draft: calculated only, never run in Unreal",
  "spec": "1.4",
  "axes": "X along the level, Z up, local to the scene; origin_x/origin_z place the scene in the act",
- "metrics": {"source": "hero movement plan, 2026-12-30", "walk": 220, "run": 520, "jump_hold": 180, "jump_tap": 95, "apex_time": 0.42, "fall_factor": 1.6, "coyote": 0.1, "coyote_assist": 0.18, "margin": 0.85, "step_max": 45, "tap_max": 70, "hold_max": 150, "climb": [200, 320], "runway": 300, "impossible": 600, "hero_height": 176, "camera_ahead": 590},
+ "metrics": {"source": "hero movement plan, 2026-12-30", "walk": 220, "run": 520, "jump_hold": 180, "jump_tap": 95, "apex_time": 0.42, "fall_factor": 1.6, "coyote": 0.1, "coyote_assist": 0.18, "margin": 0.85, "step_max": 45, "tap_max": 70, "hold_max": 150, "climb": [200, 320], "runway": 300, "impossible": 600, "hero_height": 176, "camera_ahead": 890},
  "scenes": [
   {
    "id": "act1.scene01",
