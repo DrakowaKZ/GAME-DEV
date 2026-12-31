@@ -14,11 +14,11 @@ struct ASHIN_API FAshinCameraSettings
 	float FieldOfView = 35.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera", meta = (ClampMin = "100"))
-	float Distance = 1400.f;
+	float Distance = 2100.f;
 
 	/** How far the view is shifted in the direction the hero faces. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera", meta = (ClampMin = "0"))
-	float LeadDistance = 150.f;
+	float LeadDistance = 225.f;
 
 	/** Time to shift the view from one side to the other. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera", meta = (ClampMin = "0.01", Units = "s"))
@@ -30,7 +30,7 @@ struct ASHIN_API FAshinCameraSettings
 
 	/** Height of the view centre above the ground the hero stands on. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera")
-	float CenterHeight = 120.f;
+	float CenterHeight = 180.f;
 
 	/** Share of the remaining height covered per second, higher is faster. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera", meta = (ClampMin = "0"))
