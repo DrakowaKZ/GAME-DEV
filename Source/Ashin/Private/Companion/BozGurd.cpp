@@ -28,7 +28,7 @@ ABozGurd::ABozGurd()
 void ABozGurd::BeginPlay()
 {
 	Super::BeginPlay();
-	OnSignal.AddDynamic(Voice, &UAshinSoundEventComponent::PlayEvent);
+	OnSignal.AddDynamic(Voice.Get(), &UAshinSoundEventComponent::PlayEvent);
 
 	if (!Route)
 	{
