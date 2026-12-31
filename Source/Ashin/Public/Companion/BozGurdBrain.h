@@ -45,6 +45,10 @@ struct ASHIN_API FBozGurdTuning
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speed", meta = (ClampMin = "0"))
 	float HeroIdleSpeed = 10.f;
 
+	/** Ashin has to be this close to be given a signal, cm. The camera shows about 890 cm ahead of him. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Signal", meta = (ClampMin = "0"))
+	float SignalRange = 800.f;
+
 	/** How long one signal lasts, s. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Signal", meta = (ClampMin = "0"))
 	float SignalDuration = 1.5f;
@@ -61,7 +65,7 @@ struct ASHIN_API FBozGurdTuning
 /** What the wolf knows about Ashin this frame. */
 struct FBozGurdInput
 {
-	/** Ashin's position projected onto the route, cm from its start. */
+	/** Ashin's position projected onto the route, cm from its start. Negative before the route begins. */
 	float HeroDistance = 0.f;
 	float HeroSpeed = 0.f;
 	bool bAssistMode = false;
@@ -78,8 +82,9 @@ struct FBozGurdInput
  * | Lead  | Wait  | Ashin lags by LagDistance, or the route ended                     |
  * | Point | Wait  | SignalDuration passed                                             |
  * | Point | Lead  | Ashin went past the stop                                          |
+ * | Wait  | Point | at a stop with an unseen signal, and Ashin came within SignalRange |
  * | Wait  | Lead  | Ashin came close enough or went past the stop                     |
- * | Wait  | Point | Ashin stood still for the repeat delay and a stop is still ahead  |
+ * | Wait  | Point | Ashin stood still within SignalRange for the repeat delay         |
  */
 class ASHIN_API FBozGurdBrain
 {
@@ -116,4 +121,7 @@ private:
 	float SignalTime = 0.f;
 	float HeroIdleTime = 0.f;
 	bool bCatchingUp = false;
+
+	/** The signal of NextStop was given at least once. */
+	bool bSignalGiven = false;
 };

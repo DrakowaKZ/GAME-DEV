@@ -9,6 +9,7 @@ void FBozGurdBrain::Reset(const FBozGurdTuning& InTuning, const TArray<float>& I
 	Distance = 0.f;
 	HeroIdleTime = 0.f;
 	bCatchingUp = false;
+	bSignalGiven = false;
 	Enter(EBozGurdState::Lead);
 }
 
@@ -23,6 +24,7 @@ void FBozGurdBrain::Advance(const FBozGurdInput& Input)
 	{
 		++NextStop;
 		bPassedStop = true;
+		bSignalGiven = false;
 	}
 
 	switch (State)
@@ -65,13 +67,25 @@ void FBozGurdBrain::Advance(const FBozGurdInput& Input)
 	case EBozGurdState::Wait:
 	{
 		const bool bAtStop = IsAtStop();
+		const bool bInRange = Lead <= Tuning.SignalRange;
 		const bool bAtEnd = GetNextStop() == INDEX_NONE && Distance >= RouteLength;
-		if (!bAtEnd && (bPassedStop || Lead <= (bAtStop ? Tuning.MinLead : Tuning.MaxLead)))
+		if (bAtStop && !bSignalGiven)
 		{
-			NextStop += bAtStop ? 1 : 0;
+			if (bInRange)
+			{
+				Enter(EBozGurdState::Point);
+			}
+		}
+		else if (!bAtEnd && (bPassedStop || Lead <= (bAtStop ? Tuning.MinLead : Tuning.MaxLead)))
+		{
+			if (bAtStop)
+			{
+				++NextStop;
+				bSignalGiven = false;
+			}
 			Enter(EBozGurdState::Lead);
 		}
-		else if (GetNextStop() != INDEX_NONE
+		else if (GetNextStop() != INDEX_NONE && bInRange
 			&& HeroIdleTime >= (Input.bAssistMode ? Tuning.AssistRepeatDelay : Tuning.RepeatDelay))
 		{
 			Enter(EBozGurdState::Point);
@@ -86,6 +100,7 @@ void FBozGurdBrain::Enter(EBozGurdState NewState)
 	State = NewState;
 	Speed = 0.f;
 	SignalTime = 0.f;
+	bSignalGiven |= NewState == EBozGurdState::Point && IsAtStop();
 	if (NewState == EBozGurdState::Wait)
 	{
 		HeroIdleTime = 0.f;

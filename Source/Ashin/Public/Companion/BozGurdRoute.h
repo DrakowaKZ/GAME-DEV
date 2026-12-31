@@ -41,6 +41,12 @@ public:
 	/** Distance along the route to the point nearest to a world location, cm. */
 	float ProjectLocation(const FVector& WorldLocation) const;
 
+	/**
+	 * The same for Ashin, but continued in a straight line past both ends, so the wolf can tell
+	 * that he has not reached the route yet: negative before the start, above GetLength() after the end.
+	 */
+	float ProjectHero(const FVector& WorldLocation) const;
+
 	/** World position and direction at a distance along the route. */
 	FTransform GetTransformAt(float Distance) const;
 

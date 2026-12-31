@@ -20,6 +20,7 @@ namespace BozGurdBrainTest
 		Result.WalkSpeed = 250.f;
 		Result.RunSpeed = 600.f;
 		Result.HeroIdleSpeed = 10.f;
+		Result.SignalRange = 800.f;
 		Result.SignalDuration = 1.f;
 		Result.RepeatDelay = 6.f;
 		Result.AssistRepeatDelay = 3.f;
@@ -205,6 +206,34 @@ bool FBozGurdRouteEndTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("does not flicker between states"), Brain.GetState() == EBozGurdState::Wait);
 	TestEqual(TEXT("stays on the route"), Brain.GetDistance(), 1000.f, 0.01f);
 	TestTrue(TEXT("nothing left to point at"), Brain.GetNextStop() == INDEX_NONE);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBozGurdFarHeroTest, "Ashin.BozGurd.SavesTheSignalUntilAshinIsInRange", BozGurdBrainTest::Flags)
+
+bool FBozGurdFarHeroTest::RunTest(const FString& Parameters)
+{
+	// The wolf starts on its first stop, Ashin is still far before the route.
+	FBozGurdBrain Brain = BozGurdBrainTest::MakeBrain({0.f, 2000.f});
+	BozGurdBrainTest::Run(Brain, 6.5f, -5000.f);
+	TestTrue(TEXT("silent, although Ashin stands still"), Brain.GetState() == EBozGurdState::Wait);
+	TestEqual(TEXT("has not left without him"), Brain.GetDistance(), 0.f, 0.01f);
+
+	BozGurdBrainTest::Run(Brain, 0.1f, -700.f, BozGurdBrainTest::HeroWalk);
+	TestTrue(TEXT("points once he is in range"), Brain.GetState() == EBozGurdState::Point);
+	TestEqual(TEXT("at the first stop"), Brain.GetNextStop(), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBozGurdLeftBehindTest, "Ashin.BozGurd.DoesNotRepeatTheSignalForADistantAshin", BozGurdBrainTest::Flags)
+
+bool FBozGurdLeftBehindTest::RunTest(const FString& Parameters)
+{
+	FBozGurdBrain Brain = BozGurdBrainTest::MakeBrain({240.f});
+	BozGurdBrainTest::Run(Brain, 4.f, 0.f);
+	BozGurdBrainTest::Run(Brain, 4.5f, -1000.f);
+
+	TestTrue(TEXT("waits quietly"), Brain.GetState() == EBozGurdState::Wait);
 	return true;
 }
 

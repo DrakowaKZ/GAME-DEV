@@ -64,7 +64,7 @@ void ABozGurd::Tick(float DeltaSeconds)
 	}
 
 	FBozGurdInput Input;
-	Input.HeroDistance = Route->ProjectLocation(Hero->GetActorLocation());
+	Input.HeroDistance = Route->ProjectHero(Hero->GetActorLocation());
 	Input.HeroSpeed = Hero->GetVelocity().Size();
 	Input.bAssistMode = bAssistMode;
 	Input.DeltaSeconds = DeltaSeconds;
