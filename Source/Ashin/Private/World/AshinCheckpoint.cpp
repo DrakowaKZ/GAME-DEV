@@ -28,6 +28,7 @@ void AAshinCheckpoint::BeginPlay()
 	if (UAshinRespawnSubsystem* Respawn = GetWorld()->GetSubsystem<UAshinRespawnSubsystem>())
 	{
 		Respawn->RegisterCheckpoint(*this);
+		Respawn->ResumeAt(*this);
 	}
 }
 

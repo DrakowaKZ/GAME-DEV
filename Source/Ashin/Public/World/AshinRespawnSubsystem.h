@@ -40,6 +40,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Ashin|World")
 	bool Respawn(APawn* Pawn, const AActor* ReturnPoint = nullptr);
 
+	/**
+	 * Called by each checkpoint when the map starts. If it is the current one, the player continues from it
+	 * instead of the start of the scene.
+	 */
+	void ResumeAt(const AAshinCheckpoint& Checkpoint);
+
 	/** Fired after the pawn was moved. Combat refills health here, the camera cuts. */
 	UPROPERTY(BlueprintAssignable, Category = "Ashin|World")
 	FAshinOnRespawned OnRespawned;

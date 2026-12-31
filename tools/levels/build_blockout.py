@@ -23,7 +23,7 @@ LAST_SCENE = 3  # built so far; the last one has no exit
 OWNED = "AshinBlockout"
 WOLF_MESH = "/Game/Ashin/Characters/BozGurd/Imported/SK_BozGurd"
 PAINT = "/Engine/BasicShapes/BasicShapeMaterial"
-COLORS = {"Plain": (0.30, 0.34, 0.22), "Water": (0.02, 0.18, 0.42), "Wood": (0.40, 0.20, 0.07), "Rubble": (0.35, 0.10, 0.05)}
+COLORS = {"Plain": (0.30, 0.34, 0.22), "Water": (0.02, 0.18, 0.42), "Wood": (0.10, 0.045, 0.015), "Rubble": (0.12, 0.025, 0.015)}
 CUBE = "/Engine/BasicShapes/Cube"  # 100 cm side, pivot in the centre
 
 
@@ -36,17 +36,18 @@ def gameplay_tag(name):
 
 
 def paint(name):
-    """Plain coloured material next to the maps, created on the first use."""
+    """Plain coloured material next to the maps. An existing one gets the current colour."""
     folder, asset = f"{MAPS}/Blockout", f"MI_Blockout{name}"
     path = f"{folder}/{asset}"
     if unreal.EditorAssetLibrary.does_asset_exist(path):
-        return unreal.load_asset(path)
-    tools = unreal.AssetToolsHelpers.get_asset_tools()
-    material = tools.create_asset(asset, folder, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        material = unreal.load_asset(path)
+    else:
+        tools = unreal.AssetToolsHelpers.get_asset_tools()
+        material = tools.create_asset(asset, folder, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
     library = unreal.MaterialEditingLibrary
     library.set_material_instance_parent(material, unreal.load_asset(PAINT))
     library.set_material_instance_vector_parameter_value(material, "Color", unreal.LinearColor(*COLORS[name], 1.0))
-    if not unreal.EditorAssetLibrary.save_asset(path):
+    if not unreal.EditorAssetLibrary.save_asset(path, only_if_is_dirty=False):
         raise RuntimeError(f"could not save {path}")
     return material
 
@@ -85,11 +86,13 @@ class Builder:
         self.set_cube(actor, item["size"], item.get("color"))
         if not item.get("solid", True):
             actor.get_component_by_class(unreal.StaticMeshComponent).set_collision_profile_name("NoCollision")
+        if not item.get("shadow", True):
+            actor.get_component_by_class(unreal.StaticMeshComponent).set_editor_property("cast_shadow", False)
 
     def gameplay(self, item):
         kind, at = item["type"], item["at"]
         if kind == "start":
-            self.spawn(unreal.PlayerStart, item["label"], at)
+            self.spawn(unreal.AshinSceneStart, item["label"], at).set_editor_property("scene", gameplay_tag(item["tag"]))
         elif kind == "checkpoint":
             actor = self.spawn(unreal.AshinCheckpoint, item["label"], at)
             actor.set_editor_property("checkpoint_id", gameplay_tag(item["tag"]))

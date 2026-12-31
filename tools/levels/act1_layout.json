@@ -51,9 +51,9 @@
     {"id": "upper2", "x0": 3500, "x1": 3800, "z": 350, "z1": 350, "thickness": 40, "kind": "risky"},
     {"id": "pocket", "x0": 3900, "x1": 4150, "z": 260, "z1": 260, "thickness": 40, "kind": "safe"},
     {"id": "ledge", "x0": 4300, "x1": 4900, "z": 90, "z1": 90, "thickness": null, "kind": "ground"},
-    {"id": "wolf_stone", "x0": 4900, "x1": 5050, "z": 200, "z1": 200, "thickness": null, "kind": "ground"},
-    {"id": "shelf", "x0": 5200, "x1": 6400, "z": 90, "z1": 90, "thickness": 50, "kind": "ground"},
-    {"id": "low", "x0": 5050, "x1": 6400, "z": -160, "z1": -160, "thickness": null, "kind": "ground"},
+    {"id": "wolf_stone", "x0": 4900, "x1": 5060, "z": 200, "z1": 200, "thickness": null, "kind": "ground"},
+    {"id": "shelf", "x0": 5200, "x1": 6400, "z": 200, "z1": 200, "thickness": 50, "kind": "ground"},
+    {"id": "low", "x0": 5060, "x1": 6400, "z": -160, "z1": -160, "thickness": null, "kind": "ground"},
     {"id": "rise", "x0": 6400, "x1": 6850, "z": -160, "z1": 90, "thickness": null, "kind": "ground"},
     {"id": "bank", "x0": 6850, "x1": 8400, "z": 90, "z1": 90, "thickness": null, "kind": "ground"}
    ],

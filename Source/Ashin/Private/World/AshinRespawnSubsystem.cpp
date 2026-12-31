@@ -6,6 +6,7 @@
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PawnMovementComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
 #include "Kismet/GameplayStatics.h"
 #include "World/AshinCheckpoint.h"
@@ -43,6 +44,21 @@ bool UAshinRespawnSubsystem::GetCheckpointTransform(FTransform& OutTransform) co
 	}
 	OutTransform = Point->Transform;
 	return true;
+}
+
+void UAshinRespawnSubsystem::ResumeAt(const AAshinCheckpoint& Checkpoint)
+{
+	const UAshinProgressSubsystem* Progress = UGameInstance::GetSubsystem<UAshinProgressSubsystem>(GetWorld()->GetGameInstance());
+	if (!Progress || !Checkpoint.GetCheckpointId().IsValid() || Progress->GetSnapshot().Checkpoint != Checkpoint.GetCheckpointId())
+	{
+		return;
+	}
+	// The hero is created before the actors of the map begin play. Without one there is nobody to move.
+	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	if (APawn* Pawn = Player ? Player->GetPawn() : nullptr)
+	{
+		Respawn(Pawn);
+	}
 }
 
 bool UAshinRespawnSubsystem::Respawn(APawn* Pawn, const AActor* ReturnPoint)

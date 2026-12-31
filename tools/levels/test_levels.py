@@ -9,7 +9,7 @@ import sys
 import tempfile
 import unittest
 
-from blockout_plan import BARRIER_HEIGHT, plan_scene, platform_box
+from blockout_plan import BARRIER_HEIGHT, plan_scene, platform_box, slope_filler, surface
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -134,7 +134,7 @@ class BlockoutPlanTest(unittest.TestCase):
 
     def test_scene_without_its_own_start_begins_on_its_first_platform(self):
         start = next(a for a in plan_scene(LAYOUT["scenes"][1])["actors"] if a["type"] == "start")
-        self.assertEqual(start["at"], (200, 0, 95))
+        self.assertEqual((start["at"], start["tag"]), ((200, 0, 95), "act1.scene02"))
 
     def test_backdrop_starts_behind_the_walkable_blocks(self):
         box = next(b for b in self.plan["boxes"] if b["label"] == "Backdrop")
@@ -154,6 +154,23 @@ class BlockoutPlanTest(unittest.TestCase):
             self.assertGreater(exit_x - 50, max(p["x"] for p in scene["points"]) + 100)
             self.assertLess(exit_x + 50, scene["length"])
         self.assertFalse([a for a in self.plan["actors"] if a["type"] == "exit"])
+
+    def test_filler_closes_the_slope_and_never_rises_above_it(self):
+        rise = platform(LAYOUT, 2, "rise")
+        columns = slope_filler(rise, -460)
+        self.assertEqual((columns[0]["center"][0] - columns[0]["size"][0] / 2, columns[-1]["center"][0] + columns[-1]["size"][0] / 2),
+                         (rise["x0"], rise["x1"]))
+        for column in columns:
+            (x, _, z), (width, _, height) = column["center"], column["size"]
+            top, low, high = z + height / 2, surface(rise, x - width / 2), surface(rise, x + width / 2)
+            self.assertLess(top, low)
+            self.assertLess(high - top, 100, "a gap shows between the filler and the slope")
+
+    def test_running_off_the_wolf_stone_does_not_reach_the_shelf(self):
+        stone, shelf, metrics = platform(LAYOUT, 2, "wolf_stone"), platform(LAYOUT, 2, "shelf"), LAYOUT["metrics"]
+        gravity = 2 * metrics["jump_hold"] / metrics["apex_time"] ** 2 * metrics["fall_factor"]
+        fall = gravity / 2 * ((shelf["x0"] - stone["x1"]) / metrics["run"]) ** 2
+        self.assertLess(stone["z"] - fall + metrics["step_max"], shelf["z"])
 
     def test_every_tag_used_is_declared(self):
         declared = set()

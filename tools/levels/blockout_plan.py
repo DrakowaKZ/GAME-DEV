@@ -38,6 +38,21 @@ def platform_box(platform, bottom):
     }
 
 
+def slope_filler(platform, bottom):
+    """Solid columns under a slope, so that no empty wedge shows below it. They stay inside the slope's box."""
+    if platform["z"] == platform["z1"] or platform["thickness"]:
+        return []
+    count = math.ceil(abs(platform["z1"] - platform["z"]) / (SLOPE_THICKNESS * 0.8))
+    width = (platform["x1"] - platform["x0"]) / count
+    columns = []
+    for index in range(count):
+        x0 = platform["x0"] + index * width
+        top = min(surface(platform, x0), surface(platform, x0 + width)) - 5
+        columns.append({"label": f"Fill_{platform['id']}_{index}", "center": (x0 + width / 2, 0, (top + bottom) / 2),
+                        "size": (width, DEPTH, top - bottom), "pitch": 0.0})
+    return columns
+
+
 def main_path(scene, first, last):
     """Platform ids from first to last along the main links, or None when they do not connect."""
     paths = [[first]]
@@ -125,8 +140,10 @@ def plan_scene(scene, next_map=None):
     lowest = min(min(p["z"], p["z1"]) for p in scene["platforms"])
     bottom = lowest - FLOOR
     boxes = [dict(platform_box(p, bottom), label=f"Block_{p['id']}") for p in scene["platforms"] if p["kind"] != "plank"]
+    for p in scene["platforms"]:
+        boxes += slope_filler(p, bottom)
     boxes.append({"label": "Backdrop", "center": (scene["length"] / 2, -(DEPTH + BACKDROP) / 2, bottom - 50),
-                  "size": (scene["length"] + BACKDROP, BACKDROP, 100), "pitch": 0.0, "color": "Plain"})
+                  "size": (scene["length"] + BACKDROP, BACKDROP, 100), "pitch": 0.0, "color": "Plain", "shadow": False})
 
     for p in scene["platforms"]:
         if p["kind"] == "hazard":
@@ -145,7 +162,8 @@ def plan_scene(scene, next_map=None):
     if not any(p["kind"] == "start" for p in scene["points"]):
         entry = min((p for p in scene["platforms"] if p["kind"] == "ground"), key=lambda p: p["x0"])
         x = entry["x0"] + 200
-        actors.append({"type": "start", "label": "Start", "at": (x, 0, surface(entry, x) + CAPSULE_HALF + SPAWN_LIFT)})
+        actors.append({"type": "start", "label": "Start", "at": (x, 0, surface(entry, x) + CAPSULE_HALF + SPAWN_LIFT),
+                       "tag": scene["id"]})
     for fight in scene["combat"]:
         if "enemy" in fight:
             actors.append(arena(fight, platforms))
@@ -163,7 +181,7 @@ def plan_scene(scene, next_map=None):
         x, z = point["x"], surface(platforms[point["on"]], point["x"])
         standing = z + CAPSULE_HALF + SPAWN_LIFT
         if point["kind"] == "start":
-            actors.append({"type": "start", "label": "Start", "at": (x, 0, standing)})
+            actors.append({"type": "start", "label": "Start", "at": (x, 0, standing), "tag": scene["id"]})
         elif point["kind"] == "cp":
             order = int(point["id"].rsplit("cp", 1)[1])
             actors.append({"type": "checkpoint", "label": f"CP{order}", "at": (x, 0, standing), "tag": point["id"], "order": order})
