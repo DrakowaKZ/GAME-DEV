@@ -19,17 +19,25 @@ sys.path.insert(0, HERE)
 from blockout_plan import plan_scene  # noqa: E402
 
 MAPS = "/Game/Ashin/Maps/Act1"
-LAST_SCENE = 3  # built so far; the last one has no exit
+LAST_SCENE = 4  # built so far; the last one has no exit
+PROPS = {"pickup": ("AshinPickup", "Wood"), "barrier": ("AshinRubbleBarrier", "Rubble"),
+         "inspect": ("AshinInspectable", "Wood"), "shield": ("AshinPracticeShield", "Rubble")}
 OWNED = "AshinBlockout"
 WOLF_MESH = "/Game/Ashin/Characters/BozGurd/Imported/SK_BozGurd"
 PAINT = "/Engine/BasicShapes/BasicShapeMaterial"
-COLORS = {"Plain": (0.30, 0.34, 0.22), "Water": (0.02, 0.18, 0.42), "Wood": (0.10, 0.045, 0.015), "Rubble": (0.12, 0.025, 0.015)}
+COLORS = {"Plain": (0.30, 0.34, 0.22), "Water": (0.02, 0.18, 0.42), "Wood": (0.10, 0.045, 0.015), "Cloth": (0.09, 0.05, 0.10), "Rubble": (0.12, 0.025, 0.015)}
 CUBE = "/Engine/BasicShapes/Cube"  # 100 cm side, pivot in the centre
 
 
-def gameplay_tag(name):
+def find_tag(name):
+    """The tag, invalid when no file in Config/Tags declares it."""
     tag = unreal.GameplayTag()
     tag.import_text(f'(TagName="{name}")')
+    return tag
+
+
+def gameplay_tag(name):
+    tag = find_tag(name)
     if not unreal.GameplayTagLibrary.is_gameplay_tag_valid(tag):
         raise RuntimeError(f"unknown gameplay tag {name}; see Config/Tags")
     return tag
@@ -52,11 +60,15 @@ def paint(name):
     return material
 
 
-def missing_class(item):
-    """Name of a C++ class the actor needs and this build does not have, or None."""
+def missing(item):
+    """What this build lacks for the actor, a C++ class or a tag of another branch, or None."""
     needed = {"plank": ["AshinPlank", "AshinPlankSlot"], "trigger": ["AshinFactTrigger"], "exit": ["AshinLevelExit"],
+              "inspect": ["AshinInspectable"], "shield": ["AshinPracticeShield"],
               "arena": ["AshinCombatArena", item.get("enemy")], "wolf": ["BozGurd", "BozGurdRoute"]}
-    return next((name for name in needed.get(item["type"], []) if not hasattr(unreal, name)), None)
+    absent = [f"class {name}" for name in needed.get(item["type"], []) if not hasattr(unreal, name)]
+    tags = [item["tag"]] if "tag" in item else item.get("needs", [])
+    absent += [f"tag {name}" for name in tags if not unreal.GameplayTagLibrary.is_gameplay_tag_valid(find_tag(name))]
+    return ", ".join(absent) or None
 
 
 class Builder:
@@ -97,10 +109,10 @@ class Builder:
             actor = self.spawn(unreal.AshinCheckpoint, item["label"], at)
             actor.set_editor_property("checkpoint_id", gameplay_tag(item["tag"]))
             actor.set_editor_property("order", item["order"])
-        elif kind in ("pickup", "barrier"):
-            cls = unreal.AshinPickup if kind == "pickup" else unreal.AshinRubbleBarrier
-            actor = self.spawn(cls, item["label"], at)
-            self.set_cube(actor, item["size"], "Wood" if kind == "pickup" else "Rubble")
+        elif kind in PROPS:
+            cls, color = PROPS[kind]
+            actor = self.spawn(getattr(unreal, cls), item["label"], at)
+            self.set_cube(actor, item["size"], color)
             actor.set_editor_property("fact", gameplay_tag(item["tag"]))
         elif kind == "fall_zone":
             actor = self.spawn(unreal.AshinFallZone, item["label"], at)
@@ -111,6 +123,10 @@ class Builder:
             actor = self.spawn(unreal.AshinLevelExit, item["label"], at)
             actor.get_component_by_class(unreal.BoxComponent).set_box_extent(unreal.Vector(*item["extent"]))
             actor.set_editor_property("next_map", item["map"])
+            if item["needs"]:
+                facts = unreal.GameplayTagContainer()
+                facts.import_text("(GameplayTags=(" + ",".join(f'(TagName="{name}")' for name in item["needs"]) + "))")
+                actor.set_editor_property("required_facts", facts)
         elif kind == "trigger":
             self.spawn(unreal.AshinFactTrigger, item["label"], at).set_editor_property("fact", gameplay_tag(item["tag"]))
         elif kind == "plank":
@@ -198,9 +214,9 @@ def main():
     for item in plan["boxes"]:
         builder.box(item)
     for item in plan["actors"]:
-        absent = missing_class(item)
+        absent = missing(item)
         if absent:
-            plan["skipped"].append(f"{item['label']} (no class {absent})")
+            plan["skipped"].append(f"{item['label']} (no {absent})")
         else:
             builder.gameplay(item)
     builder.daylight()

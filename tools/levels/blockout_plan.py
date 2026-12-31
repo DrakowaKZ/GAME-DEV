@@ -191,6 +191,19 @@ def plan_scene(scene, next_map=None):
         elif point.get("fact") == "act1.task.rubble_barrier":
             actors.append({"type": "barrier", "label": "RubbleBarrier", "at": (x, 0, z + BARRIER_HEIGHT / 2),
                            "size": (100, DEPTH, BARRIER_HEIGHT), "tag": point["fact"]})
+        elif "facts" in point:
+            # A track lies on the ground; illustrations stand next to each other.
+            size = (120, 200, 12) if len(point["facts"]) == 1 else (60, 40, 110)
+            for index, fact in enumerate(point["facts"]):
+                offset = 200 * (index - (len(point["facts"]) - 1) / 2)
+                actors.append({"type": "inspect", "label": "Look_" + fact.rsplit(".", 1)[1],
+                               "at": (x + offset, 0, z + size[2] / 2), "size": size, "tag": fact})
+        elif point.get("fact") == "act1.task.practice_shield":
+            actors.append({"type": "shield", "label": "PracticeShield", "at": (x, 0, z + 90), "size": (20, 100, 140), "tag": point["fact"]})
+        elif point["kind"] == "people":
+            for index in range(3):
+                boxes.append({"label": f"Person_{index}", "center": (x + 110 * (index - 1), -120, z + 85), "size": (50, 40, 170),
+                              "pitch": 0.0, "color": "Cloth", "solid": False})
         elif point.get("fact", "").startswith("act1.ability."):
             actors.append({"type": "trigger", "label": "Learn_" + point["fact"].rsplit(".", 1)[1],
                            "at": (x, 0, z + ARENA_HEIGHT / 2), "tag": point["fact"]})
@@ -203,7 +216,8 @@ def plan_scene(scene, next_map=None):
         x = scene["length"] - EXIT_GAP
         ground = max(surface(p, x) for p in scene["platforms"] if p["kind"] == "ground" and p["x0"] <= x <= p["x1"])
         actors.append({"type": "exit", "label": "Exit", "at": (x, 0, ground + EDGE_HEIGHT / 2),
-                       "extent": (50, DEPTH / 2, EDGE_HEIGHT / 2), "map": next_map})
+                       "extent": (50, DEPTH / 2, EDGE_HEIGHT / 2), "map": next_map,
+                       "needs": scene.get("exit_facts", [])})
 
     # Safety net below the whole scene, wider than the ground so that nobody falls past it.
     actors.append({"type": "fall_zone", "label": "FallZone", "at": (scene["length"] / 2, 0, bottom - 400),

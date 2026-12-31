@@ -2,6 +2,8 @@
 
 #include "AshinLog.h"
 #include "Components/BoxComponent.h"
+#include "Core/Progress/AshinProgressSubsystem.h"
+#include "Engine/GameInstance.h"
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/PackageName.h"
@@ -20,6 +22,12 @@ void AAshinLevelExit::NotifyActorBeginOverlap(AActor* OtherActor)
 	const APawn* Pawn = Cast<APawn>(OtherActor);
 	if (bOpening || !Pawn || !Pawn->IsPlayerControlled())
 	{
+		return;
+	}
+	const UAshinProgressSubsystem* Progress = UGameInstance::GetSubsystem<UAshinProgressSubsystem>(GetGameInstance());
+	if (Progress && !Progress->GetSnapshot().Facts.HasAllExact(RequiredFacts))
+	{
+		OnLocked.Broadcast();
 		return;
 	}
 	if (NextMap.IsNone() || !FPackageName::DoesPackageExist(NextMap.ToString()))

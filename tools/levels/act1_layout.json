@@ -80,7 +80,7 @@
    ],
    "points": [
     {"kind": "wolf", "x": 900, "on": "damp", "signal": "companion.signal.attention", "look_x": 1200},
-    {"kind": "task", "x": 1200, "on": "damp", "task": "act1.scene02.track"},
+    {"kind": "task", "x": 1200, "on": "damp", "task": "act1.scene02.track", "facts": ["act1.task.first_track"]},
     {"kind": "note", "x": 2200, "on": "damp"},
     {"kind": "note", "x": 2900, "on": "boulder"},
     {"kind": "note", "x": 3650, "on": "upper2"},
@@ -143,6 +143,7 @@
   {
    "id": "act1.scene04",
    "map": "L_Act1_04",
+   "exit_facts": ["act1.card.wolf_and_boy", "act1.card.great_tree"],
    "spec_minutes": 8,
    "length": 6000,
    "platforms": [
@@ -157,11 +158,11 @@
    "combat": [],
    "points": [
     {"kind": "people", "x": 2000, "on": "hearth"},
-    {"kind": "task", "x": 2600, "on": "hearth", "task": "act1.scene04.two_tales"},
-    {"kind": "item", "x": 3300, "on": "hearth", "task": "act1.scene04.sling"},
-    {"kind": "task", "x": 3800, "on": "hearth", "task": "act1.scene04.shield"},
+    {"kind": "task", "x": 2600, "on": "hearth", "task": "act1.scene04.two_tales", "facts": ["act1.card.wolf_and_boy", "act1.card.great_tree"]},
+    {"kind": "item", "x": 3300, "on": "hearth", "task": "act1.scene04.sling", "fact": "act1.item.sling"},
+    {"kind": "task", "x": 3800, "on": "hearth", "task": "act1.scene04.shield", "fact": "act1.task.practice_shield"},
     {"kind": "cp", "x": 4600, "on": "hearth", "id": "act1.cp3"},
-    {"kind": "wolf", "x": 5400, "on": "hearth"}
+    {"kind": "wolf", "x": 5400, "on": "hearth", "signal": "companion.signal.call", "look_x": 6000}
    ],
    "group_route": [],
    "origin_x": 24000,
