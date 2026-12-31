@@ -9,13 +9,11 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
-#include "EnhancedInputSubsystems.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformMisc.h"
-#include "InputAction.h"
-#include "InputMappingContext.h"
 #include "Misc/Paths.h"
+#include "Player/AshinInputSubsystem.h"
 #include "UI/AshinInputPrompt.h"
 #include "UI/AshinMenuSubsystem.h"
 #include "UI/AshinUiSettings.h"
@@ -46,21 +44,18 @@ namespace AshinUiShots
 		return *Player.GetSubsystem<UAshinMenuSubsystem>();
 	}
 
-	/** Shows the sling prompt with its own keys: the real ones belong to the hero. */
+	/** Shows the sling prompt with the hero's own keys. */
 	void OpenPrompt(ULocalPlayer& Player, ECommonInputType Device)
 	{
 		Ui(Player).ClosePage();
-		UInputAction* Sling = NewObject<UInputAction>(&Player);
-		UInputMappingContext* Keys = NewObject<UInputMappingContext>(&Player);
-		Keys->MapKey(Sling, EKeys::R);
-		Keys->MapKey(Sling, EKeys::Gamepad_RightTrigger);
-		Player.GetSubsystem<UEnhancedInputLocalPlayerSubsystem>()->AddMappingContext(Keys, 0);
+		UAshinInputSubsystem* Input = Player.GetSubsystem<UAshinInputSubsystem>();
+		Input->SetGameplayInputEnabled(true);
 		UCommonInputSubsystem::Get(&Player)->SetCurrentInputType(Device);
 
 		// Both prompts stay on the screen: the first one must follow the second device.
 		static int32 Count = 0;
 		UAshinInputPrompt* Prompt = CreateWidget<UAshinInputPrompt>(Player.GetPlayerController(nullptr), UAshinInputPrompt::StaticClass());
-		Prompt->SetAction(Sling, AshinUiText::Get(TEXT("prompt.sling")));
+		Prompt->SetAction(Input->GetActions()->Sling, AshinUiText::Get(TEXT("prompt.sling")));
 		Prompt->SetPositionInViewport(FVector2D(100.0, 100.0 + 120.0 * Count++), /*bRemoveDPIScale=*/false);
 		Prompt->AddToViewport();
 	}

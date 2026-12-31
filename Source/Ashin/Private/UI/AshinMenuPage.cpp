@@ -4,6 +4,7 @@
 #include "Brushes/SlateColorBrush.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Components/Border.h"
+#include "Components/ButtonSlot.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
@@ -68,7 +69,9 @@ void UAshinMenuPage::Setup(FAshinMenuContent InContent, int32 FocusedItem)
 		Label->SetFont(AshinUiStyle::Font(26.0f));
 		Label->SetColorAndOpacity(FSlateColor(FLinearColor::White));
 		Label->SetAutoWrapText(true);
-		Button->AddChild(Label);
+		Label->SetJustification(ETextJustify::Center);
+		// Fill: with centred content a wrapped label measures itself too narrow and breaks early.
+		CastChecked<UButtonSlot>(Button->AddChild(Label))->SetHorizontalAlignment(HAlign_Fill);
 
 		Column->AddChildToVerticalBox(Button)->SetPadding(FMargin(0.0f, 8.0f));
 		Buttons.Add(Button);

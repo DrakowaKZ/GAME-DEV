@@ -59,6 +59,7 @@ private:
 	void OnInteract();
 	void OnRoll();
 	void OnStaff();
+	void OnPause();
 	UFUNCTION()
 	void OnHurt(int32 KnockbackDirection);
 	UFUNCTION()

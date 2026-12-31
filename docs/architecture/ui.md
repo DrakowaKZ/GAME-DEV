@@ -7,7 +7,7 @@
 | Событие | Вызов |
 |---|---|
 | Уровень акта готов, вступление ещё не началось | `UAshinUiSubsystem::ShowMapBeforeAct("act1")`. Если вернулось `true`, вступление начинать по `OnActConfirmed` |
-| Нажата кнопка паузы | `UAshinMenuSubsystem::TogglePause()` |
+| Нажата кнопка паузы | `UAshinMenuSubsystem::TogglePause()`; у героя уже подключено |
 | Подсказка у предмета | виджет `UAshinInputPrompt`, `SetAction(действие, текст)` |
 
 Обе подсистемы берутся у `ULocalPlayer`. Полноэкранная страница сама ставит игру на паузу и возвращает управление при закрытии.

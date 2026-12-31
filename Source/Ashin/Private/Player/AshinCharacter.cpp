@@ -16,6 +16,7 @@
 #include "Misc/PackageName.h"
 #include "Player/AshinInputSubsystem.h"
 #include "Player/AshinMovementComponent.h"
+#include "UI/AshinMenuSubsystem.h"
 #include "World/AshinInteractable.h"
 
 namespace
@@ -127,6 +128,7 @@ void AAshinCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 	Bindings->BindAction(Actions->Interact.Get(), ETriggerEvent::Started, this, &AAshinCharacter::OnInteract);
 	Bindings->BindAction(Actions->Roll.Get(), ETriggerEvent::Started, this, &AAshinCharacter::OnRoll);
 	Bindings->BindAction(Actions->Staff.Get(), ETriggerEvent::Started, this, &AAshinCharacter::OnStaff);
+	Bindings->BindAction(Actions->Pause.Get(), ETriggerEvent::Started, this, &AAshinCharacter::OnPause);
 	Input->SetGameplayInputEnabled(true);
 }
 
@@ -153,6 +155,16 @@ void AAshinCharacter::OnRoll()
 	if (Progress && Progress->HasFact(Ability) && !Combat->IsAttacking())
 	{
 		GetAshinMovement()->TryRoll();
+	}
+}
+
+void AAshinCharacter::OnPause()
+{
+	// Bound only for a local player, see SetupPlayerInputComponent. The menu itself handles the button that closes it.
+	const APlayerController* PlayerController = Cast<APlayerController>(GetController());
+	if (UAshinMenuSubsystem* Menus = PlayerController ? ULocalPlayer::GetSubsystem<UAshinMenuSubsystem>(PlayerController->GetLocalPlayer()) : nullptr)
+	{
+		Menus->TogglePause();
 	}
 }
 
