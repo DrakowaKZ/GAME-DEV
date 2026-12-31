@@ -51,4 +51,19 @@ bool FAshinProgressCheckpointTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAshinProgressSceneTest, "Ashin.Progress.NewSceneForgetsSafePlace", AshinProgressTest::Flags)
+
+bool FAshinProgressSceneTest::RunTest(const FString& Parameters)
+{
+	FAshinChapterProgress Progress;
+	TestTrue(TEXT("first scene"), Progress.EnterScene(AshinProgressTest::Tag(TEXT("act1.scene02"))));
+	Progress.SetSafeLocation(FVector(100.0, 0.0, 0.0));
+
+	TestFalse(TEXT("same scene changes nothing"), Progress.EnterScene(AshinProgressTest::Tag(TEXT("act1.scene02"))));
+	TestTrue(TEXT("safe place kept"), Progress.bHasSafeLocation);
+	TestTrue(TEXT("next scene"), Progress.EnterScene(AshinProgressTest::Tag(TEXT("act1.scene03"))));
+	TestFalse(TEXT("old safe place dropped"), Progress.bHasSafeLocation);
+	return true;
+}
+
 #endif
