@@ -225,6 +225,13 @@ void AAshinCombatArena::HeroEntered(UAshinCombatComponent* InHero)
 
 	const FBox Bounds = Zone->Bounds.GetBox();
 	Enemy->Engage(InHero, Bounds.Min.X, Bounds.Max.X);
+	// Not an error when missing: the card tags come with the route book.
+	const FGameplayTag Card = FGameplayTag::RequestGameplayTag(Enemy->GetCardFact(), /*ErrorIfNotFound=*/false);
+	UAshinProgressSubsystem* Progress = GetProgress();
+	if (Progress && Card.IsValid())
+	{
+		Progress->AddFact(Card);
+	}
 	OnCombatStarted.Broadcast();
 }
 

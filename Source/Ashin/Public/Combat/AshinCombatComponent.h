@@ -5,6 +5,7 @@
 #include "Combat/AshinCombatTypes.h"
 #include "Combat/AshinHeroHealth.h"
 #include "Combat/AshinRollGuard.h"
+#include "Combat/AshinSlingAttack.h"
 #include "Combat/AshinStaffAttack.h"
 #include "Components/ActorComponent.h"
 #include "AshinCombatComponent.generated.h"
@@ -14,12 +15,16 @@ DECLARE_DELEGATE_RetVal(float, FAshinRollElapsedSource);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FAshinOnHealthChanged, int32, Current, int32, Max);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAshinOnInCombatChanged, bool, bInCombat);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAshinOnStaffStarted);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAshinOnSlingStarted);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAshinOnSlingReleased);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAshinOnSlingTargetChanged, AActor*, Target);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FAshinOnStrikeLanded, EAshinHitResult, Result, FVector, Location);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAshinOnHurt, int32, KnockbackDirection);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAshinOnHeroDefeated);
 
 /**
- * Ashin's side of combat: health and the staff. Add it to the hero; the input handler calls TryStaffAttack.
+ * Ashin's side of combat: health, the staff and the sling. Add it to the hero; the input handler calls TryStaffAttack
+ * and TrySlingAttack.
  * Movement, UI, animation and sound listen to the events and are not referenced from here.
  * The hero binds RollElapsedSource, so combat knows when a roll protects.
  * Time runs on the component tick, so a game pause stops every combat timer.
@@ -38,6 +43,25 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Ashin|Combat")
 	bool TryStaffAttack();
 
+	/** Starts a sling throw at the outlined target, or straight ahead without one. Returns false when it cannot start now. */
+	UFUNCTION(BlueprintCallable, Category = "Ashin|Combat")
+	bool TrySlingAttack();
+
+	/** Called by the stone when it reaches its target. */
+	void ResolveStone(AActor* Target, const FVector& Location);
+
+	/** What the sling aims at, for the outline. Null without a sling or a target. */
+	UFUNCTION(BlueprintPure, Category = "Ashin|Combat")
+	AActor* GetSlingTarget() const;
+
+	/** From 0 right after a throw starts to 1 when the next one is ready. */
+	UFUNCTION(BlueprintPure, Category = "Ashin|Combat")
+	float GetSlingReadiness() const { return Sling.GetReadiness(); }
+
+	/** An adult gave Ashin the sling in I.04, or the test override is on. */
+	UFUNCTION(BlueprintPure, Category = "Ashin|Combat")
+	bool HasSling() const;
+
 	/** Takes one hit from an attack that came from SourceX. Returns false while Ashin is protected, by an earlier hit or by a roll. */
 	UFUNCTION(BlueprintCallable, Category = "Ashin|Combat")
 	bool ReceiveAttack(float SourceX);
@@ -46,9 +70,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Ashin|Combat")
 	void RefillHealth();
 
-	/** True during a staff swing. The hero must not start a roll then. */
+	/** True during a staff swing or while the sling is being swung. The hero must not start a roll then. */
 	UFUNCTION(BlueprintPure, Category = "Ashin|Combat")
-	bool IsAttacking() const { return Staff.IsRunning(); }
+	bool IsAttacking() const { return Staff.IsRunning() || Sling.IsPreparing(); }
 
 	/** Longer roll protection, from the next roll on. Arenas have their own switch for the enemies. */
 	UFUNCTION(BlueprintCallable, Category = "Ashin|Combat")
@@ -85,6 +109,17 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Ashin|Combat")
 	FAshinOnStaffStarted OnStaffStarted;
 
+	UPROPERTY(BlueprintAssignable, Category = "Ashin|Combat")
+	FAshinOnSlingStarted OnSlingStarted;
+
+	/** The stone left the sling. */
+	UPROPERTY(BlueprintAssignable, Category = "Ashin|Combat")
+	FAshinOnSlingReleased OnSlingReleased;
+
+	/** For the target outline. Target is null when there is nothing to aim at. */
+	UPROPERTY(BlueprintAssignable, Category = "Ashin|Combat")
+	FAshinOnSlingTargetChanged OnSlingTargetChanged;
+
 	/** A strike reached a target: blocked, damaged or defeated it. */
 	UPROPERTY(BlueprintAssignable, Category = "Ashin|Combat")
 	FAshinOnStrikeLanded OnStrikeLanded;
@@ -107,14 +142,28 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Ashin|Combat")
 	bool bStaffWithoutPickup = false;
 
+	/** For test maps only: allows the sling before it is given. */
+	UPROPERTY(EditAnywhere, Category = "Ashin|Combat")
+	bool bSlingWithoutPickup = false;
+
 private:
 	float GetRollElapsed() const;
 	void StrikeWithStaff();
+	bool HasFact(FName Fact) const;
+	int32 GetFacing() const;
+	bool CanSlingSee(const AActor& Target) const;
+	AActor* FindSlingTarget() const;
+	void UpdateSlingTarget();
+	void ReleaseStone();
+	void ReportStrike(AActor& Target, EAshinWeapon Weapon, const FVector& Location);
 	void BroadcastHealth();
 
 	FAshinHeroHealth Health;
 	FAshinStaffAttack Staff;
 	FAshinRollGuard RollGuard;
+	FAshinSlingAttack Sling;
+	/** Kept from the start of a throw to its release. */
+	TWeakObjectPtr<AActor> SlingTarget;
 	bool bInCombat = false;
 	bool bAssist = false;
 };

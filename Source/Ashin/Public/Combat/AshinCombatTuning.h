@@ -56,6 +56,22 @@ struct ASHIN_API FAshinHeroCombatTuning
 	/** End of the protection in assist mode. Spec gives the length, 0.25 s; keeping the start is proposed. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Roll", meta = (ClampMin = 0))
 	float AssistRollProtectionEnd = 0.32f;
+
+	/** Swing before the stone flies. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Sling", meta = (ClampMin = 0))
+	float SlingPrepSeconds = 0.35f;
+
+	/** From the start of one throw to the start of the next. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Sling", meta = (ClampMin = 0))
+	float SlingIntervalSeconds = 0.90f;
+
+	/** Straight distance from Ashin's centre to the target's. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Sling", meta = (ClampMin = 1))
+	float SlingRange = 600.0f;
+
+	/** Speed of the stone: 6 m in 0.3 s. Proposed, not in the spec. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Sling", meta = (ClampMin = 1))
+	float SlingStoneSpeed = 2000.0f;
 };
 
 /** Numbers of one ordinary enemy. Defaults are the Rubble Runner's. */
@@ -102,4 +118,15 @@ struct ASHIN_API FAshinEnemyTuning
 
 	/** Flint Sentinel, spec section 2. Length and time of the lunge are proposed. */
 	static FAshinEnemyTuning FlintSentinel();
+
+	/** Flies: only the sling reaches it in the open window, and the hit brings it down to the staff. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Defence")
+	bool bAirborne = false;
+
+	/** How long an airborne enemy stays down. Spec: 1.6 s for the Dust Whirl. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Timing", meta = (ClampMin = 0.01))
+	float GroundedSeconds = 1.6f;
+
+	/** Dust Whirl, spec section 2. Length and time of the gust are proposed. */
+	static FAshinEnemyTuning DustWhirl();
 };

@@ -34,5 +34,7 @@ enum class EAshinEnemyState : uint8
 	Attack,
 	Recovery,
 	Vulnerable,
-	Defeated
+	Defeated,
+	/** Brought down from the air by the sling, within reach of the staff. Dust Whirl only. */
+	Grounded
 };

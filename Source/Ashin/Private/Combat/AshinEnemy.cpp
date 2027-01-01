@@ -2,13 +2,12 @@
 
 #include "AshinLog.h"
 #include "Combat/AshinCombatComponent.h"
-#include "Combat/AshinPlaneContact.h"
+#include "Combat/AshinScreenCheck.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Engine/HitResult.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
-#include "GameFramework/PlayerController.h"
 
 namespace
 {
@@ -76,13 +75,13 @@ void AAshinEnemy::Tick(float DeltaSeconds)
 	{
 		if (PreviousState != EAshinEnemyState::Attack)
 		{
-			ChargeStartX = GetActorLocation().X;
+			StartAttack();
 		}
-		MoveCharge(Brain.GetStateAlpha());
+		UpdateAttack(Brain.GetStateAlpha());
 	}
 	else if (PreviousState == EAshinEnemyState::Attack)
 	{
-		MoveCharge(1.0f);
+		UpdateAttack(1.0f);
 	}
 
 	AnnounceState(PreviousState);
@@ -166,21 +165,6 @@ float AAshinEnemy::GetChargeTravel() const
 	return FMath::Abs(static_cast<float>(GetActorLocation().X) - ChargeStartX);
 }
 
-bool AAshinEnemy::IsOnScreen() const
-{
-	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
-	if (!Player)
-	{
-		return false;
-	}
-	FVector2D Screen;
-	int32 Width = 0;
-	int32 Height = 0;
-	Player->GetViewportSize(Width, Height);
-	return Player->ProjectWorldLocationToScreen(GetActorLocation(), Screen)
-		&& Screen.X >= 0.0 && Screen.X <= Width && Screen.Y >= 0.0 && Screen.Y <= Height;
-}
-
 bool AAshinEnemy::IsHeroInFront() const
 {
 	const UAshinCombatComponent* HeroCombat = Hero.Get();
@@ -194,7 +178,7 @@ FAshinEnemySenses AAshinEnemy::BuildSenses() const
 	if (const UAshinCombatComponent* HeroCombat = Hero.Get())
 	{
 		Senses.bHeroInZone = true;
-		Senses.bOnScreen = IsOnScreen();
+		Senses.bOnScreen = AshinCombat::IsOnScreen(*GetWorld(), GetActorLocation());
 		Senses.HeroDirection = HeroCombat->GetOwner()->GetActorLocation().X < GetActorLocation().X ? -1 : 1;
 	}
 	return Senses;
@@ -221,7 +205,12 @@ void AAshinEnemy::PlaceOnFloor()
 	}
 }
 
-void AAshinEnemy::MoveCharge(float Alpha)
+void AAshinEnemy::StartAttack()
+{
+	ChargeStartX = GetActorLocation().X;
+}
+
+void AAshinEnemy::UpdateAttack(float Alpha)
 {
 	const float PreviousX = GetActorLocation().X;
 	const float Radius = Body->GetScaledCapsuleRadius();
@@ -231,15 +220,20 @@ void AAshinEnemy::MoveCharge(float Alpha)
 	Location.X = FMath::Clamp(WantedX, MinX + Radius, FMath::Max(MinX + Radius, MaxX - Radius));
 	SetActorLocation(Location, /*bSweep=*/true);
 
+	ResolveContact(MakePlaneBody(*this), PreviousX, PreviousX);
+}
+
+void AAshinEnemy::ResolveContact(const FAshinPlaneBody& Attack, float PreviousX, float SourceX)
+{
 	UAshinCombatComponent* HeroCombat = Hero.Get();
 	if (!HeroCombat || ResolvedAttackId == Brain.GetAttackId())
 	{
 		return;
 	}
-	if (AshinCombat::IsSweptContact(MakePlaneBody(*this), PreviousX, MakePlaneBody(*HeroCombat->GetOwner())))
+	if (AshinCombat::IsSweptContact(Attack, PreviousX, MakePlaneBody(*HeroCombat->GetOwner())))
 	{
 		ResolvedAttackId = Brain.GetAttackId();
-		if (HeroCombat->ReceiveAttack(PreviousX))
+		if (HeroCombat->ReceiveAttack(SourceX))
 		{
 			Brain.NotifyAttackLanded();
 		}

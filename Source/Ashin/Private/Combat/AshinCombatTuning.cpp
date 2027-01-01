@@ -12,3 +12,16 @@ FAshinEnemyTuning FAshinEnemyTuning::FlintSentinel()
 	Tuning.bOpensOnlyAfterMiss = true;
 	return Tuning;
 }
+
+FAshinEnemyTuning FAshinEnemyTuning::DustWhirl()
+{
+	FAshinEnemyTuning Tuning;
+	Tuning.TelegraphSeconds = 1.0f;
+	Tuning.AttackSeconds = 0.8f;
+	Tuning.OpenSeconds = 1.6f;
+	Tuning.GroundedSeconds = 1.6f;
+	Tuning.Stamina = 2;
+	Tuning.AttackDistance = 600.0f;
+	Tuning.bAirborne = true;
+	return Tuning;
+}

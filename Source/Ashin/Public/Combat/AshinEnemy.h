@@ -4,6 +4,7 @@
 #include "Combat/AshinCombatTarget.h"
 #include "Combat/AshinCombatTuning.h"
 #include "Combat/AshinEnemyBrain.h"
+#include "Combat/AshinPlaneContact.h"
 #include "GameFramework/Actor.h"
 #include "AshinEnemy.generated.h"
 
@@ -16,7 +17,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAshinOnEnemyStateChanged, EAshinEne
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAshinOnEnemyDefeated);
 
 /**
- * Ordinary enemy that prepares visibly, charges along X on a flat floor and then stays open for a while.
+ * Ordinary enemy that prepares visibly, attacks along X and then stays open for a while. The default attack is a charge
+ * on a flat floor.
  * Subclasses set the numbers, the model and the poses. An arena starts and resets it; on its own it only waits.
  */
 UCLASS(Abstract)
@@ -42,6 +44,9 @@ public:
 	/** The encounter was finished in an earlier session: stay out of the level. */
 	void RemoveAsFinished();
 
+	/** Progress fact that opens the enemy's card in the route book. */
+	FName GetCardFact() const { return CardFact; }
+
 	/** Longer preparation, from the next attack on. */
 	void SetAssistMode(bool bInAssist) { bAssist = bInAssist; }
 
@@ -60,6 +65,18 @@ protected:
 
 	/** Blockout pose for the current state. Replaced by an Anim Blueprint when real animations exist. */
 	virtual void UpdatePose() {}
+
+	/** Called once when an attack begins, before the first UpdateAttack. */
+	virtual void StartAttack();
+
+	/** Moves the attack to its progress, 0 to 1, and calls ResolveContact. The default one charges. */
+	virtual void UpdateAttack(float Alpha);
+
+	/** Hurts the hero if the attack touched him on its way from PreviousX. Counts once per attack, protected or not. */
+	void ResolveContact(const FAshinPlaneBody& Attack, float PreviousX, float SourceX);
+
+	/** Where the enemy stands at the beginning of the encounter. */
+	const FVector& GetStartLocation() const { return StartLocation; }
 
 	const FAshinEnemyBrain& GetBrain() const { return Brain; }
 
@@ -90,16 +107,18 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Ashin|Combat", meta = (ClampMin = 0.05, ClampMax = 1))
 	float DefeatedHeightScale = 0.25f;
 
+	/** Given on the first encounter. Empty for an enemy without a card. */
+	UPROPERTY(EditDefaultsOnly, Category = "Ashin|Combat")
+	FName CardFact;
+
 	/** Imported model. Soft, because imported art is not in the repository. */
 	UPROPERTY(EditDefaultsOnly, Category = "Ashin|Combat")
 	TSoftObjectPtr<USkeletalMesh> MeshAsset;
 
 private:
-	bool IsOnScreen() const;
 	bool IsHeroInFront() const;
 	FAshinEnemySenses BuildSenses() const;
 	void PlaceOnFloor();
-	void MoveCharge(float Alpha);
 	void AnnounceState(EAshinEnemyState PreviousState);
 
 	FAshinEnemyBrain Brain;

@@ -13,6 +13,7 @@ AAshinFlintSentinel::AAshinFlintSentinel()
 	Tuning = FAshinEnemyTuning::FlintSentinel();
 	// The rig is 180 cm tall; the plate reaches 41 cm in front of the centre.
 	Body->InitCapsuleSize(45.0f, 90.0f);
+	CardFact = TEXT("act1.card.flint_sentinel");
 	MeshAsset = FSoftObjectPath(TEXT("/Game/Ashin/Characters/FlintSentinel/Imported/SK_FlintSentinel.SK_FlintSentinel"));
 }
 

@@ -1,5 +1,7 @@
 #include "Combat/AshinHeroHealth.h"
 #include "Combat/AshinRollGuard.h"
+#include "Combat/AshinSlingAttack.h"
+#include "Combat/AshinSlingTargeting.h"
 #include "Combat/AshinStaffAttack.h"
 #include "Misc/AutomationTest.h"
 
@@ -159,6 +161,57 @@ bool FAshinRollAssistTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("switched off during a roll: still long"), Guard.IsProtected(0.31f));
 	Guard.Update(FAshinRollGuard::NotRolling, false);
 	TestFalse(TEXT("then short again"), Guard.IsProtected(0.31f));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAshinSlingTimingTest, "Ashin.Combat.Sling.ReleasesAt035AndRepeatsAt090", AshinCombatHeroTest::Flags)
+
+bool FAshinSlingTimingTest::RunTest(const FString& Parameters)
+{
+	FAshinSlingAttack Sling;
+	TestTrue(TEXT("ready at first"), Sling.TryStart());
+	TestFalse(TEXT("0.34 s: preparing"), Sling.Tick(0.34f));
+	TestTrue(TEXT("0.36 s: released"), Sling.Tick(0.02f));
+	TestFalse(TEXT("released once"), Sling.Tick(0.02f));
+	Sling.Tick(0.51f);
+	TestFalse(TEXT("0.89 s: too early"), Sling.TryStart());
+	Sling.Tick(0.02f);
+	TestTrue(TEXT("0.91 s: next throw"), Sling.TryStart());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAshinSlingCancelTest, "Ashin.Combat.Sling.CancelledThrowReleasesNothing", AshinCombatHeroTest::Flags)
+
+bool FAshinSlingCancelTest::RunTest(const FString& Parameters)
+{
+	FAshinSlingAttack Sling;
+	TestTrue(TEXT("starts"), Sling.TryStart());
+	TestTrue(TEXT("preparing"), Sling.IsPreparing());
+	Sling.Cancel();
+	TestFalse(TEXT("nothing flies"), Sling.Tick(0.5f));
+	TestFalse(TEXT("the interval still holds"), Sling.TryStart());
+	Sling.Tick(0.45f);
+	TestTrue(TEXT("then ready"), Sling.TryStart());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAshinSlingTargetTest, "Ashin.Combat.Sling.PicksTheNearestVisibleInFront", AshinCombatHeroTest::Flags)
+
+bool FAshinSlingTargetTest::RunTest(const FString& Parameters)
+{
+	const auto Pick = [](std::initializer_list<FAshinSlingCandidate> Candidates, int32 Facing = 1)
+	{
+		return AshinCombat::PickSlingTarget(TArray<FAshinSlingCandidate>(Candidates), 0.0f, 0.0f, Facing, 600.0f);
+	};
+	TestEqual(TEXT("nobody"), Pick({}), static_cast<int32>(INDEX_NONE));
+	TestEqual(TEXT("nearest"), Pick({{500.0f, 0.0f, true}, {300.0f, 0.0f, true}}), 1);
+	TestEqual(TEXT("hidden is skipped"), Pick({{500.0f, 0.0f, true}, {300.0f, 0.0f, false}}), 0);
+	TestEqual(TEXT("behind is skipped"), Pick({{500.0f, 0.0f, true}, {-100.0f, 0.0f, true}}), 0);
+	TestEqual(TEXT("facing left"), Pick({{500.0f, 0.0f, true}, {-100.0f, 0.0f, true}}, -1), 1);
+	TestEqual(TEXT("equal distance: earlier identifier"), Pick({{400.0f, 0.0f, true}, {400.0f, 0.0f, true}}), 0);
+	TestEqual(TEXT("6 m is in range"), Pick({{600.0f, 0.0f, true}}), 0);
+	TestEqual(TEXT("6.01 m is not"), Pick({{601.0f, 0.0f, true}}), static_cast<int32>(INDEX_NONE));
+	TestEqual(TEXT("height counts"), Pick({{500.0f, 400.0f, true}}), static_cast<int32>(INDEX_NONE));
 	return true;
 }
 
