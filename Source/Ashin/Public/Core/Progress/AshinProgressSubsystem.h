@@ -7,6 +7,7 @@
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAshinOnFactAdded, FGameplayTag, Fact);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAshinOnCheckpointReached, FGameplayTag, Checkpoint);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAshinOnSceneEntered, FGameplayTag, Scene);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAshinOnProgressRestored);
 
 /**
@@ -31,6 +32,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Ashin|Progress")
 	bool ReachCheckpoint(FGameplayTag Checkpoint);
 
+	/** Records that the player is in another scene and broadcasts OnSceneEntered if it changed. */
+	UFUNCTION(BlueprintCallable, Category = "Ashin|Progress")
+	bool EnterScene(FGameplayTag Scene);
+
+	/** Remembers a safe place. Not an event: it reaches the disk with the next saved change. */
+	UFUNCTION(BlueprintCallable, Category = "Ashin|Progress")
+	void SetSafeLocation(FVector Location);
+
 	/** Copy of the current progress, for saving. */
 	UFUNCTION(BlueprintPure, Category = "Ashin|Progress")
 	FAshinChapterProgress GetSnapshot() const;
@@ -46,6 +55,10 @@ public:
 	/** Fired when the restore point changes. */
 	UPROPERTY(BlueprintAssignable, Category = "Ashin|Progress")
 	FAshinOnCheckpointReached OnCheckpointReached;
+
+	/** Fired when the player moves to another scene. */
+	UPROPERTY(BlueprintAssignable, Category = "Ashin|Progress")
+	FAshinOnSceneEntered OnSceneEntered;
 
 	/** Fired after the whole state was replaced; listeners re-read what they need. */
 	UPROPERTY(BlueprintAssignable, Category = "Ashin|Progress")

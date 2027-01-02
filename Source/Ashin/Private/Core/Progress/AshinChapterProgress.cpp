@@ -24,3 +24,21 @@ bool FAshinChapterProgress::SetCheckpoint(const FGameplayTag& NewCheckpoint)
 	Checkpoint = NewCheckpoint;
 	return true;
 }
+
+bool FAshinChapterProgress::EnterScene(const FGameplayTag& NewScene)
+{
+	if (!NewScene.IsValid() || NewScene == Scene)
+	{
+		return false;
+	}
+	Scene = NewScene;
+	SafeLocation = FVector::ZeroVector;
+	bHasSafeLocation = false;
+	return true;
+}
+
+void FAshinChapterProgress::SetSafeLocation(const FVector& Location)
+{
+	SafeLocation = Location;
+	bHasSafeLocation = true;
+}
