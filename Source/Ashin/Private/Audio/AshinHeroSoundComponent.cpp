@@ -2,7 +2,6 @@
 
 #include "Audio/AshinSoundBank.h"
 #include "Combat/AshinCombatComponent.h"
-#include "Components/PrimitiveComponent.h"
 #include "Core/Progress/AshinProgressSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -129,8 +128,7 @@ void UAshinHeroSoundComponent::StartAmbience() const
 
 FName UAshinHeroSoundComponent::FindStep(const AAshinCharacter& Hero) const
 {
-	const UPrimitiveComponent* Floor = Hero.GetMovementBase();
-	const AActor* Ground = Floor ? Floor->GetOwner() : nullptr;
+	const AActor* Ground = Hero.GetAshinMovement()->CurrentFloor.HitResult.GetActor();
 	if (Ground)
 	{
 		for (const FName Tag : Ground->Tags)
